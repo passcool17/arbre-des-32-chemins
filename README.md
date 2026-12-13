@@ -4,8 +4,8 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 
 - **Lien** : https://passcool17.github.io/arbre-des-32-chemins/
 - **Dépôt** : https://github.com/passcool17/arbre-des-32-chemins
-- **Version** : 1.0.7 (cache SW `arbre-des-32-chemins-1.0.7`)
-- **État** : v1.0.7 ajoute les liens avec 2 autres applis (en attente du QA complet) ; v1.0.6 corrigeait les 2 bugs du QA léger v1.0.5 (1 P2, 1 P3) ; e2e local et en ligne PASS, en attente du retest QA ciblé. Pas « terminé » avant ce test.
+- **Version** : 1.0.8 (cache SW `arbre-des-32-chemins-1.0.8`)
+- **État** : v1.0.8 (= v1.0.7 + vibration seulement après un premier toucher : plus d’avertissement console quand un lien profond ouvre une fiche) ajoute les liens avec 2 autres applis (en attente du QA complet) ; v1.0.6 corrigeait les 2 bugs du QA léger v1.0.5 (1 P2, 1 P3) ; e2e local et en ligne PASS, en attente du retest QA ciblé. Pas « terminé » avant ce test.
 
 ## Fonctions
 1. **Roue** (vue par défaut) : roue SVG gravée, médaillon central avec les 10 Sephirot, 22 secteurs (n° du chemin + pictogramme, lettre hébraïque, nom + valeur, élément / planètes SY et GD / signe). Filtres (Tout, 3 Mères, 7 Doubles, 12 Simples, 10 Sephirot), zoom −/100 %/+ avec glisser et pincer, ruban d'accès rapide aux 32 chemins.
