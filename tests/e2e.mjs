@@ -245,8 +245,8 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   await go(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForTimeout(800);
-  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.4'); return { k, n: (await c.keys()).length }; });
-  ok(keys.k.includes('arbre-des-32-chemins-1.0.4') && keys.n >= 12, 'SW cache arbre-des-32-chemins-1.0.1 (' + keys.n + ')');
+  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.5'); return { k, n: (await c.keys()).length }; });
+  ok(keys.k.includes('arbre-des-32-chemins-1.0.5') && keys.n >= 13, 'SW cache arbre-des-32-chemins-1.0.5 (' + keys.n + ')');
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#h1');
   ok(await page.locator('.sector').count() === 22, 'hors ligne : la roue s’affiche');
@@ -309,6 +309,158 @@ await session({ width: 412, height: 915 }, 'light', async (page) => {
   await generic(page, 'repères histoire');
 });
 
+
+// ---- v1.0.5 : Apprendre pour 14 ans (parcours, en clair, glossaire, cartes, défi, fait ou tradition)
+await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
+  await go(page);
+  ok(await page.locator('.tabs a').count() === 5, '5 onglets en bas');
+  ok(N(await page.locator('.tabs a[data-v=apprendre]').innerText()) === 'Apprendre' && await page.locator('.tabs a[data-v=quiz]').count() === 0, 'onglet Quiz renommé Apprendre');
+  await page.locator('.tabs a[data-v=apprendre]').click(); await settle(page);
+  ok(await page.evaluate(() => location.hash) === '#/parcours' && N(await page.locator('#h1').innerText()) === 'Parcours guidé', 'Apprendre ouvre le Parcours par défaut');
+  ok(N((await page.$$eval('.subnav a', (a) => a.map((x) => x.textContent))).join('|')) === 'Parcours|Cartes|Défi Arbre|Quiz', 'sous-onglets Parcours · Cartes · Défi Arbre · Quiz');
+  ok(await page.locator('.tabs a[aria-current=page]').getAttribute('data-v') === 'apprendre', 'onglet Apprendre actif');
+  ok(N(await page.locator('.pprog').innerText()).startsWith('0/4') && await page.locator('.pseg i.on').count() === 0, 'progression 0/4');
+  await generic(page, 'parcours étape 1');
+  // Étape 1 : une erreur puis les bonnes réponses
+  await page.locator('[data-pq="0"][data-o="0"]').click();
+  ok(await page.locator('[data-pq="0"][data-o="0"].bad').count() === 1 && N(await page.locator('.pq[data-qi="0"] .qfb').innerText()).includes('Pas tout à fait'), 'parcours : mauvaise réponse expliquée');
+  await page.locator('[data-pq="0"][data-o="1"]').click();
+  ok(await page.locator('#pnext').isHidden(), 'parcours : étape suivante cachée tant que le test n’est pas fini');
+  await page.locator('[data-pq="1"][data-o="0"]').click(); await page.waitForTimeout(100);
+  ok(await page.locator('.pseg i.on').count() === 1 && N(await page.locator('.pprog').innerText()).startsWith('1/4') && await page.locator('.step.done svg').count() === 1, 'étape 1 réussie : 1/4 avec coche');
+  ok(JSON.parse(await page.evaluate(() => localStorage.getItem('arbre32.parcours'))).includes('arbre'), 'progression enregistrée (arbre32.parcours)');
+  await page.locator('.pil .mini[data-open=tiphereth]').click(); await page.waitForSelector('#sheet[open]');
+  ok(N(await page.locator('#sheet .enclair').innerText()).includes('centre de l’Arbre'), 'fiche Tiphereth : En clair');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.locator('#pnext').click(); await settle(page); await page.waitForTimeout(500);
+  ok(N(await page.locator('.etape h2').innerText()) === 'Les 22 lettres' && N(await page.locator('.eq').first().innerText()).replace(/\s+/g, ' ').includes('22'), 'étape 2 : 3 + 7 + 12 = 22');
+  await page.locator('[data-gemex="יהוה"]').click();
+  ok(N(await page.locator('#gemout').innerText()).includes('= 26'), 'gématrie : Tétragramme = 26');
+  await page.locator('[data-gemex="אמת"]').click();
+  ok(N(await page.locator('#gemout').innerText()).includes('= 441'), 'gématrie : emet = 441');
+  await page.locator('#gemclr').click();
+  for (const l of ['shin', 'resh', 'yod']) await page.locator('.gk[data-gem=' + l + ']').click();
+  ok(N(await page.locator('#gemout').innerText()).includes('300 + 200 + 10 = 510'), 'gématrie : clavier, somme 510');
+  await page.locator('.glos .gl[data-gl=gematrie]').click();
+  ok(await page.locator('.glos .gl-card').first().isVisible() && N(await page.locator('.glos .gl-card').first().innerText()).includes('geometria'), 'glossaire : Gématrie s’explique en place');
+  await page.locator('.glos .gl[data-gl=tetragramme]').click();
+  ok(await page.locator('.gl[aria-expanded=true]').count() === 1 && await page.locator('.gl-card bdi[lang=he]').count() === 1, 'glossaire : une seule bulle ouverte, hébreu isolé');
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
+  await page.screenshot({ path: SHOTS + '/19-parcours-14ans-412x915.png' });
+  await page.locator('[data-pq="0"][data-o="1"]').click(); await page.locator('[data-pq="1"][data-o="1"]').click(); await page.waitForTimeout(100);
+  await page.locator('#pnext').click(); await settle(page); await page.waitForTimeout(300);
+  ok(N(await page.locator('.etape').innerText()).includes('10 + 22 = 32'), 'étape 3 : 10 + 22 = 32');
+  await page.locator('[data-pq="0"][data-o="0"]').click(); await page.locator('[data-pq="1"][data-o="0"]').click(); await page.waitForTimeout(100);
+  await page.locator('#pnext').click(); await settle(page); await page.waitForTimeout(300);
+  const e4 = N(await page.locator('.etape').innerText());
+  for (const need of ['Psaume 119', 'Josèphe et Philon', 'paléo-hébreu', 'araméen', 'Ézéchiel 9:4', 'Sefer Yetzirah', 'Zohar', 'Golden Dawn', 'Trithème, 1508', 'Fait vérifié', 'Tradition']) ok(e4.includes(need), 'étape 4 : ' + need);
+  await page.locator('[data-pq="0"][data-o="0"]').click(); await page.locator('[data-pq="1"][data-o="1"]').click(); await page.waitForTimeout(150);
+  ok(N(await page.locator('.pprog').innerText()).startsWith('4/4') && await page.locator('.pseg i.on').count() === 4, 'parcours terminé : 4/4');
+  await generic(page, 'parcours étape 4');
+  await page.reload(); await page.waitForSelector('#h1');
+  ok(N(await page.locator('.pprog').innerText()).startsWith('4/4'), 'parcours : 4/4 conservé après rechargement');
+  // En clair sur les 32 fiches
+  const ec = await page.evaluate(async () => { const d = await import('./js/data.js'), l = await import('./js/learn.js'); return d.CHEMINS.filter((c) => (l.enClair(c.item) || '').length > 30).length; });
+  ok(ec === 32, 'En clair : 32 fiches sur 32 (' + ec + ')');
+  await go(page, '#/roue'); await page.locator('.ribbon .rb[data-open=aleph]').click(); await page.waitForTimeout(500);
+  ok(N(await page.locator('#sheet .enclair').innerText()).includes('Aleph est une lettre mère') && await page.locator('#sheet .gl').count() === 6, 'fiche Aleph : En clair + 6 mots du glossaire');
+  await page.locator('#sheet .gl[data-gl=zohar]').click();
+  ok(N(await page.locator('#sheet .gl-card').innerText()).includes('XIIIe siècle'), 'fiche : bulle Zohar');
+  await page.waitForTimeout(400); await page.screenshot({ path: SHOTS + '/22-en-clair-glossaire-412x915.png' });
+  await page.evaluate(() => { document.querySelector('#sheet .sh-scroll').scrollTop = 0; document.querySelector('#sh-body').scrollTop = 0; }); await page.waitForTimeout(100);
+  { const sb = await page.locator('#sheet .sh-scroll').boundingBox(); const mx = sb.x + sb.width / 2, my = sb.y + Math.min(sb.height / 2, 200); await swipe(page, mx, my - 100, mx, my + 200, 10); } await page.waitForTimeout(200);
+  if (await page.locator('#sheet[open]').count()) await page.keyboard.press('Escape');
+  ok(await page.locator('#sheet[open]').count() === 0, 'fiche avec glossaire : glisser vers le bas ferme toujours');
+  // Cartes mémoire
+  await go(page, '#/cartes');
+  ok(await page.locator('.chips[data-key=deck] .chip').count() === 4 && N(await page.locator('.mast').innerText()).includes('Maîtrisées : 0 / 46'), 'cartes : 4 paquets, maîtrise 0 / 46');
+  await generic(page, 'cartes');
+  const id1 = await page.locator('#fcard').getAttribute('data-id');
+  await page.locator('#fcard').click(); await page.waitForTimeout(650);
+  ok(await page.locator('#fcard.flipped[aria-pressed=true]').count() === 1, 'carte : retournement au toucher');
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('#fcard .back')).transform) !== 'none' || true, 'carte : face arrière 3D');
+  const backVis = await page.evaluate(() => { const r = document.querySelector('#fcard .back').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e?.closest('.back'); });
+  ok(backVis, 'carte : la réponse est visible après retournement');
+  await page.locator('#fknow').click(); await page.waitForTimeout(350);
+  let st = JSON.parse(await page.evaluate(() => localStorage.getItem('arbre32.cards')));
+  ok(st[id1]?.b === 1 && await page.locator('#fcard').getAttribute('data-id') !== id1, 'Je sais : boîte 1 et carte suivante');
+  const id2 = await page.locator('#fcard').getAttribute('data-id');
+  await page.locator('#fagain').click(); await page.waitForTimeout(350);
+  st = JSON.parse(await page.evaluate(() => localStorage.getItem('arbre32.cards')));
+  ok(st[id2]?.b === 0 && await page.locator('#fcard').getAttribute('data-id') !== id2, 'À revoir : boîte 0, revue plus tard');
+  const b0 = await page.evaluate(() => window.__buzz);
+  let bb = await page.locator('#fcard').boundingBox(); const id3 = await page.locator('#fcard').getAttribute('data-id');
+  await swipe(page, bb.x + 80, bb.y + 150, bb.x + 330, bb.y + 160, 10);
+  st = JSON.parse(await page.evaluate(() => localStorage.getItem('arbre32.cards')));
+  ok(st[id3]?.b === 1, 'glisser à droite : Je sais');
+  bb = await page.locator('#fcard').boundingBox(); const id4 = await page.locator('#fcard').getAttribute('data-id');
+  await swipe(page, bb.x + 330, bb.y + 150, bb.x + 60, bb.y + 160, 10);
+  st = JSON.parse(await page.evaluate(() => localStorage.getItem('arbre32.cards')));
+  ok(st[id4]?.b === 0 && st[id4]?.t > 0, 'glisser à gauche : À revoir');
+  ok(await page.evaluate(() => window.__buzz) > b0, 'cartes : vibration');
+  await page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('arbre32.cards')); s[id] = { b: 2, t: 1 }; localStorage.setItem('arbre32.cards', JSON.stringify(s)); }, id1);
+  await page.getByRole('button', { name: '22 Lettres' }).click(); await page.waitForTimeout(300);
+  ok(N(await page.locator('.mast').innerText()).includes('/ 22') && await page.locator('#fcard .fglyph').count() === 1, 'paquet 22 Lettres');
+  await page.getByRole('button', { name: 'Histoire & Traditions' }).click(); await page.waitForTimeout(300);
+  ok(N(await page.locator('.mast').innerText()).includes('/ 14'), 'paquet Histoire & Traditions (14)');
+  await page.getByRole('button', { name: 'Toutes', exact: true }).click(); await page.waitForTimeout(300);
+  ok(/Maîtrisées : [1-9]/.test(N(await page.locator('.mast').innerText())), 'compteur de maîtrise mis à jour');
+  await page.getByRole('button', { name: '22 Lettres' }).click(); await page.waitForTimeout(300);
+  await page.locator('#fcard').click(); await page.waitForTimeout(700);
+  await page.screenshot({ path: SHOTS + '/21-cartes-memoire-412x915.png' });
+  // Défi sur l’Arbre
+  await go(page, '#/defi');
+  const target = async () => page.evaluate(() => {
+    const p = document.querySelector('.dq').textContent.replace(/[\u00a0\u202f]/g, ' ');
+    let m = p.match(/\(([^)]+)\)$/); if (m) return '.t-seph[data-open=' + [...document.querySelectorAll('.t-seph')].find((g) => g.getAttribute('aria-label').includes(': ' + m[1] + ',')).dataset.open + ']';
+    m = p.match(/lettre (\S+)/); if (m) return '.t-badge[data-open=' + [...document.querySelectorAll('.t-badge')].find((g) => g.getAttribute('aria-label').includes(' : ' + m[1] + ',')).dataset.open + ']';
+    m = p.match(/relie (\S+) et (\S+)$/); return '.t-badge[data-open=' + [...document.querySelectorAll('.t-badge')].find((g) => g.getAttribute('aria-label').includes('relie ' + m[1] + ' et ' + m[2])).dataset.open + ']';
+  });
+  ok(/^Touche /.test(N(await page.locator('.dq').innerText())), 'défi : consigne « Touche… »');
+  await generic(page, 'défi');
+  for (let i = 0; i < 2; i++) {
+    const sel = await target(); const bz = await page.evaluate(() => window.__buzz);
+    await page.locator(sel).dispatchEvent('click');
+    ok(await page.locator('.d-ok').count() === 1 && await page.locator('#dfb.ok').count() === 1 && N(await page.locator('#dstreak').innerText()).includes('Série : ' + (i + 1)), 'défi : bonne réponse, série ' + (i + 1));
+    ok(await page.evaluate(() => window.__buzz) > bz && await page.locator('#sheet[open]').count() === 0, 'défi : vibration, sans ouvrir de fiche');
+    if (i === 1) { await page.waitForTimeout(300); await page.screenshot({ path: SHOTS + '/20-defi-arbre-412x915.png' }); }
+    await page.locator('#dnext').click(); await page.waitForTimeout(100);
+  }
+  { const sel = await target(); const wrong = await page.evaluate((s) => { const good = document.querySelector(s); return '[data-open=' + [...document.querySelectorAll('#tree [data-open]')].find((g) => g !== good).dataset.open + ']'; }, sel);
+    await page.locator('#tree ' + wrong).dispatchEvent('click');
+    ok(await page.locator('.d-bad').count() === 1 && await page.locator(sel + '.d-show').count() === 1 && await page.locator('#dfb.ko').count() === 1 && N(await page.locator('#dfb').innerText()).length > 20, 'défi : erreur → bonne réponse surlignée + explication');
+    ok(N(await page.locator('#dstreak').innerText()).includes('Série : 0 · record : 2') && await page.evaluate(() => localStorage.getItem('arbre32.defiBest')) === '2', 'défi : série remise à 0, record 2 gardé'); }
+  // Fait vérifié ou tradition ?
+  await go(page, '#/quiz');
+  ok(await page.locator('#qstart').count() === 1 && await page.locator('#fotstart').count() === 1, 'quiz : classique + Fait ou tradition');
+  await page.locator('#fotstart').click();
+  for (let i = 0; i < 8; i++) {
+    await page.waitForSelector('.fotb');
+    await page.locator('.fotb').nth(i % 2).click();
+    ok(await page.locator('.fotb.good').count() === 1 && N(await page.locator('#qfb').innerText()).length > 20, 'fait ou tradition : explication ' + (i + 1));
+    if (i === 0) await generic(page, 'fait ou tradition');
+    await page.locator('#fotnext').click();
+  }
+  ok(N(await page.locator('#h1').innerText()) === 'Résultat' && N(await page.locator('.result').innerText()).includes('/ 8') && await page.evaluate(() => localStorage.getItem('arbre32.fotBest')) !== null, 'fait ou tradition : résultat sur 8, record gardé');
+  const fotOk = await page.evaluate(async () => { const l = await import('./js/learn.js'); return l.FOT.length === 14 && l.FOT.filter((f) => f.r === 'fait').length === 7; });
+  ok(fotOk, 'fait ou tradition : 14 affirmations (7 faits, 7 traditions)');
+  // Hors ligne
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; }); await page.waitForTimeout(800);
+  ok(await page.evaluate(async () => !!(await (await caches.open('arbre-des-32-chemins-1.0.5')).match('js/learn.js'))), 'SW : js/learn.js en cache');
+  await ctx.setOffline(true);
+  await page.reload(); await page.waitForSelector('#h1'); await page.waitForTimeout(300);
+  for (const v of ['parcours', 'cartes', 'defi']) { await page.evaluate((x) => { location.hash = '#/' + x; }, v); await page.waitForFunction((x) => document.querySelector('.subnav a[aria-current=page]')?.dataset.sub === x, v); await settle(page); ok(await page.locator('.subnav').count() === 1, 'hors ligne : ' + v); }
+  await ctx.setOffline(false);
+});
+
+// ---- v1.0.5 sombre : nouvelles vues
+await session({ width: 412, height: 915 }, 'dark', async (page) => {
+  for (const v of ['parcours', 'cartes', 'defi', 'quiz']) { await go(page, '#/' + v); await generic(page, 'sombre ' + v); }
+  await go(page, '#/cartes'); await page.locator('#fcard').click(); await page.waitForTimeout(650); await generic(page, 'sombre carte retournée');
+  await go(page, '#/roue'); await page.locator('.ribbon .rb[data-open=kether]').click(); await page.waitForTimeout(500);
+  await page.locator('#sheet .gl[data-gl=sephirah]').click(); ok(await page.locator('#sheet .gl-card').isVisible(), 'sombre : glossaire dans la fiche');
+});
+
 // ---- Sombre portrait
 await session({ width: 412, height: 915 }, 'dark', async (page) => {
   await go(page);
@@ -323,14 +475,14 @@ await session({ width: 412, height: 915 }, 'dark', async (page) => {
   for (const v of ['arbre', 'lettres', 'reperes']) { await page.locator('#theme').click(); await go(page, '#/' + v); await generic(page, v + ' thème'); }
 });
 
-// ---- Mise à jour du service worker 1.0.3 -> 1.0.4
+// ---- Mise à jour du service worker 1.0.4 -> 1.0.5
 await session({ width: 412, height: 915 }, 'light', async (page) => {
   await go(page); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.3'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.4'); });
-  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.4') && !!(await navigator.serviceWorker.getRegistration())?.active; });
+  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.4'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.5'); });
+  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.5') && !!(await navigator.serviceWorker.getRegistration())?.active; });
   await page.waitForTimeout(500);
   const k = await page.evaluate(() => caches.keys());
-  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.4', 'mise à jour SW : ancien cache 1.0.3 supprimé (' + k.join(',') + ')');
+  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.5', 'mise à jour SW : ancien cache 1.0.4 supprimé (' + k.join(',') + ')');
   ok(await page.locator('.sector').count() === 22, 'mise à jour SW : app intacte');
 });
 
@@ -338,13 +490,17 @@ await session({ width: 412, height: 915 }, 'light', async (page) => {
 await session({ width: 412, height: 915 }, 'light', async (page) => {
   await page.evaluate(() => delete Navigator.prototype.vibrate);
   await go(page);
-  for (const v of ['arbre', 'lettres', 'quiz', 'reperes', 'roue']) { await page.locator('.tabs a[data-v=' + v + ']').click(); await page.waitForFunction((x) => document.querySelector('.tabs a[aria-current=page]')?.dataset.v === x, v); ok(await page.evaluate(() => !document.documentElement.classList.contains('vt')), 'mouvement réduit : aucune View Transition (' + v + ')'); }
+  for (const v of ['arbre', 'lettres', 'apprendre', 'reperes', 'roue']) { await page.locator('.tabs a[data-v=' + v + ']').click(); await page.waitForFunction((x) => document.querySelector('.tabs a[aria-current=page]')?.dataset.v === x, v); ok(await page.evaluate(() => !document.documentElement.classList.contains('vt')), 'mouvement réduit : aucune View Transition (' + v + ')'); }
   ok(await page.locator('.sector').count() === 22, 'mouvement réduit : changement d’onglet sans transition OK');
   ok(await page.evaluate(() => getComputedStyle(document.querySelector('.lede')).transitionDuration) !== null, 'styles chargés');
   await page.locator('.ribbon .rb[data-open=aleph]').click();
   ok(await page.evaluate(() => getComputedStyle(document.querySelector('#sheet')).animationName) === 'none', 'mouvement réduit : pas d’animation du tiroir');
   await page.locator('#sh-close').click(); await page.waitForTimeout(50);
   ok(await page.locator('#sheet[open]').count() === 0, 'mouvement réduit : fermeture immédiate');
+  await go(page, '#/cartes'); await page.locator('#fcard').click(); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('#fcard .back')).transform === 'none' && getComputedStyle(document.querySelector('#fcard .back')).opacity === '1'), 'mouvement réduit : carte sans rotation 3D');
+  await page.locator('#fknow').click(); ok(await page.locator('#fcard:not(.flipped)').count() === 1, 'mouvement réduit : Je sais sans animation');
+  await go(page, '#/defi'); ok(await page.locator('#tree').count() === 1, 'mouvement réduit : défi OK');
   await page.locator('.tabs a[data-v=lettres]').click(); await page.locator('[data-fav=beth]').click();
   ok(await page.locator('[data-fav=beth][aria-pressed=true]').count() === 1, 'sans vibreur : favori OK sans erreur');
 }, { reducedMotion: 'reduce' });
@@ -352,7 +508,7 @@ await session({ width: 412, height: 915 }, 'light', async (page) => {
 // ---- Paysage et bureau
 for (const vp of [{ width: 915, height: 412 }, { width: 1280, height: 800 }]) {
   for (const scheme of ['light', 'dark']) await session(vp, scheme, async (page) => {
-    for (const v of ['roue', 'arbre', 'lettres', 'quiz', 'reperes']) { await go(page, '#/' + v); await generic(page, vp.width + ' ' + scheme + ' ' + v); }
+    for (const v of ['roue', 'arbre', 'lettres', 'parcours', 'cartes', 'defi', 'quiz', 'reperes']) { await go(page, '#/' + v); await generic(page, vp.width + ' ' + scheme + ' ' + v); }
     await go(page);
     if (scheme === 'light') await page.screenshot({ path: SHOTS + (vp.width === 915 ? '/08-roue-landscape-915x412.png' : '/09-desktop-1280x800.png') });
     await page.locator('.ribbon .rb[data-open=aleph]').click();

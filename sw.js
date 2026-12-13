@@ -1,7 +1,7 @@
 /* Arbre des 32 Chemins : service worker versionné. Changer VERSION à chaque publication (et dans js/app.js). */
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 const CACHE = `arbre-des-32-chemins-${VERSION}`;
-const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/data.js', 'js/glyphs.js', 'js/quiz.js',
+const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/data.js', 'js/glyphs.js', 'js/quiz.js', 'js/learn.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

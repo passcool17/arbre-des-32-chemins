@@ -4,19 +4,28 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 
 - **Lien** : https://passcool17.github.io/arbre-des-32-chemins/
 - **Dépôt** : https://github.com/passcool17/arbre-des-32-chemins
-- **Version** : 1.0.4 (cache SW `arbre-des-32-chemins-1.0.4`)
-- **État** : v1.0.3 validée par Testeur QA (QA léger PASS, 0 P1/P2/P3). v1.0.4 ajoute l’origine de l’écriture des 22 lettres (go de Pascal via Chef de cabinet) ; en attente du QA léger. Pas « terminé » avant ce test.
+- **Version** : 1.0.5 (cache SW `arbre-des-32-chemins-1.0.5`)
+- **État** : v1.0.4 publiée. v1.0.5 ajoute l’espace « Apprendre » pensé pour 14 ans (demande de Pascal du 13 déc. 2026) ; e2e local et en ligne PASS, en attente du QA léger. Pas « terminé » avant ce test.
 
 ## Fonctions
 1. **Roue** (vue par défaut) : roue SVG gravée, médaillon central avec les 10 Sephirot, 22 secteurs (n° du chemin + pictogramme, lettre hébraïque, nom + valeur, élément / planètes SY et GD / signe). Filtres (Tout, 3 Mères, 7 Doubles, 12 Simples, 10 Sephirot), zoom −/100 %/+ avec glisser et pincer, ruban d'accès rapide aux 32 chemins.
 2. **Arbre** : Arbre de Vie SVG (tracé Kircher / Golden Dawn), 10 Sephirot + 22 chemins avec pastilles hébraïques cliquables, filtres (Piliers, groupes), vue Liste des 32 chemins.
 3. **22 Lettres** : cartes filtrables (groupes, Favoris, À étudier), mode Cartes mémoire, favori et « étudié ».
-4. **Quiz** : 10 questions tirées d'une banque générée de 196 questions (12 types). Longueur des options vérifiée : la bonne réponse n'est la plus longue que dans ~15 % des cas.
-5. **Repères** : recherche instantanée insensible aux accents (œ → oe, niqqud ignoré), lexique (14 termes), notes « Traditions : ce qui diffère », tableau des sources.
+4. **Apprendre** (onglet, ex-« Quiz ») : sous-onglets Parcours · Cartes · Défi Arbre · Quiz (voir v1.0.5). Quiz classique : 10 questions tirées d'une banque générée de 196 questions (12 types). Longueur des options vérifiée : la bonne réponse n'est la plus longue que dans ~15 % des cas.
+5. **Repères** : recherche instantanée insensible aux accents (œ → oe, niqqud ignoré), lexique (18 termes), notes « Traditions : ce qui diffère », tableau des sources.
 - **Fiche détaillée** : tiroir du bas (mobile) qu'on ferme en glissant vers le bas, par le fond, le bouton ou Échap ; glisser gauche/droite ou Précédent/Suivant pour parcourir 1 → 32. Tiroir latéral sur paysage / ordinateur.
 - **Kit 2b** : icônes SVG uniformes (aucun émoji), animations à ressort `cubic-bezier(0.22, 1, 0.36, 1)`, View Transitions API entre onglets, `prefers-reduced-motion` respecté (pas de transition ni d'animation), `navigator.vibrate?.(10)` sur les actions clés.
 - Thème clair parchemin / sombre encre et or (auto + bouton, `arbre32.theme`). Données locales : `arbre32.studied`, `arbre32.favs`, `arbre32.quizBest`.
 - 100 % local, hors ligne (service worker manuel), aucune police ni CDN externe.
+
+## v1.0.5 : Apprendre pour 14 ans
+- Onglet « Quiz » renommé **Apprendre** (toujours 5 onglets) ; sous-onglets `#/parcours` · `#/cartes` · `#/defi` · `#/quiz` ; `#/apprendre` rouvre le dernier sous-onglet (`arbre32.sub`).
+- **Parcours guidé** en 4 étapes (10 sphères et piliers ; 22 lettres, 3 + 7 + 12 = 22 et gématrie à essayer : exemples יהוה = 26, אמת = 441 et clavier des 22 lettres ; 10 + 22 = 32 chemins ; faits vérifiés et traditions). Chaque étape finit par 2 questions avec explication ; progression 0/4 → 4/4 avec coches (`arbre32.parcours`).
+- **En clair** : une phrase simple en haut des 32 fiches. **Glossaire** à toucher (Sephirah, Gématrie, Acrostiche, Paléo-hébreu, Sefer Yetzirah, Zohar, Golden Dawn, Tétragramme) : bulle en place dans les fiches et les étapes ; 4 termes ajoutés au lexique.
+- **Cartes mémoire** : 46 cartes (10 sphères, 22 lettres, 14 histoire et traditions), retournement 3D au toucher (fondu si mouvement réduit), « Je sais » / « À revoir » ou glisser à droite / à gauche, révision espacée (Leitner simplifié, `arbre32.cards`), compteur « Maîtrisées » (boîte ≥ 2), filtre de paquet (`arbre32.deck`).
+- **Défi sur l’Arbre** : « Touche la sphère de la Beauté (Tiphereth) », « Touche le chemin de la lettre Aleph », « Touche le chemin qui relie… » ; bonne réponse = message, série et vibration ; erreur = bonne réponse surlignée + explication d’une ligne ; record `arbre32.defiBest`.
+- **Fait vérifié ou tradition ?** : 8 affirmations tirées de 14 (7 faits, 7 traditions), toutes reprises des faits des versions 1.0.2 à 1.0.4 ; record `arbre32.fotBest`.
+- Nouveau module `js/learn.js` (ajouté au cache du service worker). Captures 19 à 22.
 
 ## v1.0.4 : origine de l’écriture des 22 lettres
 - Repères, « Histoire et faits vérifiés » : carte « D’où vient l’écriture des 22 lettres » (paléo-hébreu / phénicien → écriture « carrée » issue de l’araméen, Second Temple) + ligne « Tradition grecque ancienne » (Hérodote, Histoires 5.58, Cadmos). Source Hérodote + synthèses (15 lignes). Recherche : phénicien, paléo-hébreu, araméen, écriture carrée, Hérodote, Cadmos. Théories de la vidéo (Tartaria, etc.) exclues.
@@ -47,6 +56,7 @@ node tests/e2e.mjs https://passcool17.github.io/arbre-des-32-chemins/
 412x915 (clair + sombre + mouvement réduit), 915x412 et 1280x800 (clair + sombre). Captures dans `shots/` (ignoré par git).
 
 ## Faiblesses connues / prochaines étapes
+- v1.0.5 : glisser des cartes testé en tactile émulé (CDP) seulement ; la consigne du défi donne le nom hébreu entre parenthèses (aide voulue, défi facile pour les sphères) ; après la réussite d’une étape, la vue est redessinée (le focus clavier revient en haut de la carte d’étape, pas sur le bouton suivant).
 - Sephirot du médaillon : ⌀ 23,5 px (zone de toucher 27 px) à 100 % ; le ruban (56 px) et le zoom donnent l'accès confortable. Le numéro de chemin n'est plus écrit sur la roue (ruban, fiches et noms accessibles).
 - Paysage : en-tête + onglets prennent ~117 px sur 412 (QA P3 #4, non traité).
 - Pincer-zoomer et glisser du tiroir pas testés sur un vrai S20 FE ; glisser (bas, gauche/droite) testé en tactile émulé CDP seulement.

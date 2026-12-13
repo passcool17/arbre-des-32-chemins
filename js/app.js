@@ -2,8 +2,9 @@
 import { SEPHIROT, LETTRES, CHEMINS, SEPH_BY_ID, LETTRE_BY_ID, GROUPES, PILIERS, LEXIQUE, SOURCES, FAITS, NOTES_LETTRES, cheminById, corrTexte } from './data.js';
 import { picto, sym, ICO } from './glyphs.js';
 import { makeQuiz } from './quiz.js';
+import { enClair, GLOSS_COURT, glossById, FOT, FOT_ETAPE, ETAPES, DECKS, fileCartes, maitrise, defiQuestion } from './learn.js';
 
-export const VERSION = '1.0.4';
+export const VERSION = '1.0.5';
 // Micro-retour tactile : jamais d’erreur si non pris en charge.
 export const buzz = () => { try { navigator.vibrate?.(10); } catch { /* non pris en charge */ } };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -167,14 +168,15 @@ function viewLettres() {
 let quiz = null;
 function viewQuiz() {
   const best = store.get('quizBest', null);
-  if (!quiz) return '<section class="view quiz"><h1 id="h1">Quiz</h1><div class="panel"><p>' + esc('10 questions tirées au hasard : lettres, pictogrammes, gématrie, groupes, Sephirot, Intelligences et correspondances.') + '</p><p class="best">' + ICO.trophy + esc(typeof best === 'number' ? 'Meilleur score : ' + best + ' / 10' : 'Pas encore de meilleur score.') + '</p><button type="button" class="btn primary" id="qstart">Commencer</button></div></section>';
+  if (fot) return viewFot();
+  if (!quiz) return '<section class="view learn quiz">' + subnav() + '<h1 id="h1">Quiz</h1><div class="panel"><h2>' + esc('Quiz classique') + '</h2><p>' + esc('10 questions tirées au hasard : lettres, pictogrammes, gématrie, groupes, Sephirot, Intelligences et correspondances.') + '</p><p class="best">' + ICO.trophy + esc(typeof best === 'number' ? 'Meilleur score : ' + best + ' / 10' : 'Pas encore de meilleur score.') + '</p><button type="button" class="btn primary" id="qstart">Commencer</button></div><div class="panel"><h2>' + esc('Fait vérifié ou tradition ?') + '</h2><p>' + esc('8 affirmations : à toi de dire si c’est un fait vérifié par l’histoire ou une tradition.') + '</p><p class="best">' + ICO.trophy + esc('Meilleur score : ' + store.get('fotBest', 0) + ' / 8') + '</p><button type="button" class="btn primary" id="fotstart">Commencer</button></div></section>';
   if (quiz.i >= quiz.qs.length) {
     const sc = quiz.score, nb = typeof best === 'number' ? Math.max(best, sc) : sc;
     if (nb !== best) store.set('quizBest', nb);
-    return '<section class="view quiz"><h1 id="h1">Résultat</h1><div class="panel result"><p class="big">' + sc + '<small> / 10</small></p><p>' + esc(sc === 10 ? 'Parfait sans faute !' : sc >= 7 ? 'Très bien !' : sc >= 4 ? 'Bon début : la roue et les cartes vous aideront.' : 'Continuez : les cartes mémoire sont là pour ça.') + '</p><p class="best">' + ICO.trophy + esc('Meilleur score : ' + nb + ' / 10') + '</p><button type="button" class="btn primary" id="qagain">Rejouer</button></div></section>';
+    return '<section class="view learn quiz">' + subnav() + '<h1 id="h1">Résultat</h1><div class="panel result"><p class="big">' + sc + '<small> / 10</small></p><p>' + esc(sc === 10 ? 'Parfait sans faute !' : sc >= 7 ? 'Très bien !' : sc >= 4 ? 'Bon début : la roue et les cartes vous aideront.' : 'Continuez : les cartes mémoire sont là pour ça.') + '</p><p class="best">' + ICO.trophy + esc('Meilleur score : ' + nb + ' / 10') + '</p><button type="button" class="btn primary" id="qagain">Rejouer</button></div></section>';
   }
   const q = quiz.qs[quiz.i];
-  return '<section class="view quiz"><h1 id="h1" class="vh">Quiz</h1><div class="panel"><p class="qprog">' + esc('Question ' + (quiz.i + 1) + ' sur 10 · score ' + quiz.score) + '</p><div class="qbar"><i style="width:' + (quiz.i * 10) + '%"></i></div>'
+  return '<section class="view learn quiz">' + subnav() + '<h1 id="h1" class="vh">Quiz</h1><div class="panel"><p class="qprog">' + esc('Question ' + (quiz.i + 1) + ' sur 10 · score ' + quiz.score) + '</p><div class="qbar"><i style="width:' + (quiz.i * 10) + '%"></i></div>'
     + (q.he ? '<p class="qhe" lang="he">' + q.he + '</p>' : '') + (q.picto ? picto(q.picto, 'qpicto') : '')
     + '<h2 class="qq">' + esc(q.q) + '</h2><div class="opts">' + q.options.map((o) => '<button type="button" class="opt" data-o="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div><p class="qfb" role="status" id="qfb"></p><button type="button" class="btn primary" id="qnext" hidden>' + (quiz.i === 9 ? 'Voir le résultat' : 'Question suivante') + '</button></div></section>';
 }
@@ -191,7 +193,7 @@ export function search(q) {
 function viewReperes() {
   return '<section class="view reperes"><h1 id="h1">Repères</h1>'
     + '<div class="searchbox"><label for="q">' + ICO.search + 'Rechercher</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Aleph, bœuf, 400, bélier, Kether…"></div><div id="results" aria-live="polite"></div>'
-    + '<h2 id="lexique" class="ih">' + ICO.book + 'Lexique</h2><dl class="lex">' + LEXIQUE.map((g) => '<div id="lex-' + g.id + '"><dt>' + esc(g.t) + '</dt><dd>' + esc(g.d) + '</dd></div>').join('') + '</dl>'
+    + '<h2 id="lexique" class="ih">' + ICO.book + 'Lexique</h2><dl class="lex">' + LEXIQUE.map((g) => '<div id="lex-' + g.id + '"><dt>' + esc(g.t) + '</dt><dd>' + heb(esc(g.d)) + '</dd></div>').join('') + '</dl>'
     + '<h2 id="histoire" class="ih">' + ICO.book + esc('Histoire et faits vérifiés') + '</h2><div class="notes faits">' + FAITS.map((f) => f.paires ? '<div class="fait-eso" id="fait-' + f.id + '"><p class="eyebrow">' + esc(f.label) + '</p><p><strong>' + esc(f.t) + '</strong></p><p>' + esc(f.d) + '</p><dl class="anges">' + f.paires.map(([p, a]) => '<div><dt>' + esc(p) + '</dt><dd>' + esc(a) + '</dd></div>').join('') + '</dl></div>' : '<p id="fait-' + f.id + '"><strong>' + esc(f.t) + '</strong> ' + esc(f.d) + (f.sub ? '</p><div class="fait-sub"><p class="eyebrow">' + esc(f.sub.label) + '</p><p>' + esc(f.sub.d) + '</p></div><p class="fait-tail">' : '') + '</p>').join('') + '<p class="foot">' + esc('Sources : Psaume 119 ; Josèphe, Guerre des Juifs 5.217 ; Philon, Qui est l’héritier des choses divines, § 221 ; Trithème, De septem secundeis ; Hérodote, Histoires 5.58 (voir le tableau des sources).') + '</p></div>'
     + '<h2 id="traditions" class="ih">' + ICO.scale + esc('Traditions : ce qui diffère') + '</h2><div class="notes">'
     + '<p><strong>' + esc('Les 7 Doubles et les planètes.') + '</strong> ' + esc('Le Sefer Yetzirah existe en plusieurs versions. Selon celle du Gra (éd. Aryeh Kaplan) : Beth Saturne, Gimel Jupiter, Daleth Mars, Kaph Soleil, Peh Vénus, Resh Mercure, Tav Lune. La Golden Dawn suit un autre ordre : Beth Mercure, Gimel Lune, Daleth Vénus, Kaph Jupiter, Peh Mars, Resh Soleil, Tav Saturne. L’appli montre toujours les deux, marquées SY et GD.') + '</p>'
@@ -235,6 +237,8 @@ function sheetHTML(c) {
       + row('Tarot · Tradition hermétique / Golden Dawn', esc(it.tarot.num + ' ' + it.tarot.nom) + (it.tarot.note ? '<small>' + esc(it.tarot.note) + '</small>' : ''), 'gd') + '</dl>'
       + (NOTES_LETTRES[it.note] ? (() => { const n = NOTES_LETTRES[it.note]; return '<div class="sh-trad"><p class="eyebrow">' + esc(n.label) + '</p><p>' + esc(n.d).replace(/יהוה/, '<bdi lang="he">יהוה</bdi>').replace(/תָּו|אמת/g, (m) => '<bdi lang="he">' + m + '</bdi>').replace(/\(10 \+ 5 \+ 6 \+ 5 = 26\)/, '<bdi>(10 + 5 + 6 + 5 = 26)</bdi>') + (n.pied ? '<small>' + esc(n.pied) + '</small>' : '') + '</p></div>' + (n.label2 ? '<div class="sh-trad sh-trad2"><p class="eyebrow">' + esc(n.label2) + '</p><p>' + esc(n.d2) + '</p></div>' : ''); })() : '');
   }
+  h = h.replace('</header>', '</header>' + enClairHTML(it));
+  h += glos(c.kind === 'seph' ? ['sephirah', 'sy'] : ['gematrie', 'paleo', 'sy', 'gd', ...(it.id === 'aleph' ? ['zohar', 'tetragramme'] : [])]);
   h += '<div class="sh-act"><button type="button" class="tg fav wide" data-fav="' + c.id + '" aria-pressed="' + favs.has(c.id) + '">' + ICO.star + '<span>Favori</span></button><button type="button" class="tg stu wide" data-stu="' + c.id + '" aria-pressed="' + studied.has(c.id) + '">' + ICO.check + '<span>' + esc('Étudié') + '</span></button></div>';
   return h;
 }
@@ -292,14 +296,157 @@ function initSwipe() {
   d.addEventListener('close', () => { d.style.transform = ''; d.classList.remove('dragging'); on = false; });
 }
 
+
+// ---- Apprendre : sous-navigation, glossaire, parcours, cartes, défi, fait ou tradition
+const LEARN = ['parcours', 'cartes', 'defi', 'quiz'];
+const SUBS = [['parcours', 'Parcours'], ['cartes', 'Cartes'], ['defi', 'Défi Arbre'], ['quiz', 'Quiz']];
+const heb = (h) => h.replace(/[\u0590-\u05FF]+/g, (m) => '<bdi lang="he">' + m + '</bdi>');
+const subnav = () => '<nav class="subnav" aria-label="Apprendre">' + SUBS.map(([v, t]) => '<a href="#/' + v + '" data-sub="' + v + '"' + (v === view ? ' aria-current="page"' : '') + '>' + esc(t) + '</a>').join('') + '</nav>';
+let glUid = 0;
+function glos(ids, titre = 'Mots à comprendre') {
+  const u = 'gl' + (++glUid);
+  return '<div class="glos"><p class="glos-t">' + ICO.book + esc(titre) + '</p><div class="gl-pills">' + ids.map((id) => '<button type="button" class="gl" data-gl="' + id + '" aria-expanded="false" aria-controls="' + u + '">' + esc(GLOSS_COURT[id]) + '</button>').join('') + '</div><div class="gl-card" id="' + u + '" role="region" aria-live="polite" hidden></div></div>';
+}
+const enClairHTML = (it) => '<p class="enclair"><span class="ec-t">En clair</span> ' + esc(enClair(it)) + '</p>';
+
+// Parcours guidé
+const pDone = () => new Set(store.get('parcours', []));
+let pStep = null; const pOk = {};
+function etapeQs(e) { return e.qs === 'fot' ? FOT_ETAPE.map((id) => { const f = FOT.find((x) => x.id === id); return { q: f.s, o: ['Fait vérifié', 'Tradition'], g: f.r === 'fait' ? 0 : 1, x: f.x }; }) : e.qs; }
+function viewParcours() {
+  const done = pDone();
+  if (pStep === null) { pStep = ETAPES.findIndex((e) => !done.has(e.id)); if (pStep < 0) pStep = 0; }
+  const e = ETAPES[pStep], fini = done.has(e.id);
+  let h = '<section class="view learn parcours">' + subnav() + '<h1 id="h1">' + esc('Parcours guidé') + '</h1>'
+    + '<div class="pprog"><p><strong>' + done.size + '/4</strong> ' + esc(done.size === 4 ? 'étapes réussies. Bravo, parcours terminé !' : 'étapes réussies') + '</p><div class="pseg" role="progressbar" aria-label="Progression du parcours" aria-valuemin="0" aria-valuemax="4" aria-valuenow="' + done.size + '">' + ETAPES.map((x) => '<i' + (done.has(x.id) ? ' class="on"' : '') + '></i>').join('') + '</div></div>'
+    + '<ol class="steps">' + ETAPES.map((x, i) => '<li><button type="button" class="step' + (done.has(x.id) ? ' done' : '') + '" data-step="' + i + '"' + (i === pStep ? ' aria-current="step"' : '') + '><span class="sn">' + (done.has(x.id) ? ICO.check : i + 1) + '</span><span>' + esc(x.court) + '</span></button></li>').join('') + '</ol>'
+    + '<article class="panel etape" data-e="' + e.id + '"><p class="eyebrow">' + esc('Étape ' + (pStep + 1) + ' sur 4') + '</p><h2>' + esc(e.t) + '</h2><ul class="blocs">' + e.blocs.map((b, i) => '<li style="--i:' + i + '">' + esc(b) + '</li>').join('') + '</ul>';
+  if (e.id === 'arbre') h += '<div class="pil3">' + [['rigueur', 'Rigueur'], ['equilibre', 'Équilibre'], ['misericorde', 'Miséricorde']].map(([p, t]) => '<div class="pil p-' + p + '"><p>' + esc(t) + '</p>' + SEPHIROT.filter((s) => s.pilier === p).map((s) => '<button type="button" class="mini" data-open="' + s.id + '">' + s.n + ' ' + esc(s.nom) + '<small>' + esc(s.fr.split(',')[0]) + '</small></button>').join('') + '</div>').join('') + '</div><p class="hint">' + esc('Touche une sphère pour lire sa fiche. Rigueur à gauche, Miséricorde à droite, comme sur l’Arbre.') + '</p>';
+  if (e.id === 'lettres') h += '<div class="eq"><span class="g-mere">3<small>Mères</small></span><b>+</b><span class="g-double">7<small>Doubles</small></span><b>+</b><span class="g-simple">12<small>Simples</small></span><b>=</b><span class="tot">22</span></div>'
+    + '<h3>' + esc('Essaie la gématrie') + '</h3><div class="gemex"><button type="button" class="btn" data-gemex="יהוה">' + esc('Tétragramme') + ' <bdi lang="he">יהוה</bdi></button><button type="button" class="btn" data-gemex="אמת">' + esc('Emet (vérité)') + ' <bdi lang="he">אמת</bdi></button></div>'
+    + '<p class="gemout" id="gemout" role="status">' + esc('Touche un exemple, ou compose ton mot avec les lettres ci-dessous.') + '</p><div class="gemkeys">' + LETTRES.map((l) => '<button type="button" class="gk" data-gem="' + l.id + '" aria-label="' + esc(l.nom + ', valeur ' + l.val) + '"><span lang="he">' + l.he + '</span><small>' + l.val + '</small></button>').join('') + '</div><button type="button" class="btn" id="gemclr">' + ICO.close + '<span>Effacer</span></button>';
+  if (e.id === 'chemins') h += '<div class="eq"><span>10<small>sphères</small></span><b>+</b><span>22<small>lettres</small></span><b>=</b><span class="tot">32</span></div><div class="row2"><button type="button" class="btn" data-open="aleph">' + ICO.book + '<span>' + esc('Voir le chemin d’Aleph') + '</span></button><a class="btn" href="#/arbre">' + ICO.arbre + '<span>' + esc('Ouvrir l’Arbre') + '</span></a></div>';
+  if (e.id === 'histoire') h += '<div class="ft2"><div class="ft-f"><p class="eyebrow">' + esc('Faits vérifiés') + '</p><ul><li>Psaume 119</li><li>' + esc('Josèphe et Philon') + '</li><li>' + esc('Phénicien → paléo-hébreu → carré (araméen)') + '</li><li>' + esc('Ézéchiel 9:4') + '</li></ul></div><div class="ft-t"><p class="eyebrow">Traditions</p><ul><li>Sefer Yetzirah</li><li>Zohar</li><li>Golden Dawn</li><li>' + esc('Trithème, 1508') + '</li></ul></div></div><a class="btn" href="#/reperes" data-goto="histoire">' + ICO.scroll + '<span>' + esc('Lire les faits et leurs sources') + '</span></a>';
+  h += glos(e.gloss);
+  const qs = etapeQs(e);
+  h += '<div class="pcheck"><h3>' + esc(e.qs === 'fot' ? 'Vérifie : fait ou tradition ?' : 'Vérifie en 2 questions') + '</h3>' + qs.map((q, qi) => '<div class="pq" data-qi="' + qi + '"><p class="qq">' + esc((qi + 1) + '. ' + q.q) + '</p><div class="opts">' + q.o.map((o, oi) => { const good = fini || pOk[e.id + qi]; return '<button type="button" class="opt' + (good && oi === q.g ? ' good' : '') + '" data-pq="' + qi + '" data-o="' + oi + '"' + (good ? ' disabled' : '') + '>' + esc(o) + (good && oi === q.g ? ICO.check : '') + '</button>'; }).join('') + '</div><p class="qfb" role="status">' + (fini || pOk[e.id + qi] ? esc(q.x) : '') + '</p></div>').join('') + '</div>'
+    + '<p class="pdone" role="status">' + (fini ? ICO.check + esc('Étape réussie !') : '') + '</p>'
+    + (pStep < 3 ? '<button type="button" class="btn primary" id="pnext"' + (fini ? '' : ' hidden') + '>' + esc('Étape suivante') + ICO.next + '</button>' : (fini ? '<a class="btn primary" href="#/cartes">' + ICO.cards + '<span>' + esc('Réviser avec les cartes') + '</span></a>' : ''));
+  return h + '</article></section>';
+}
+function pAnswer(t) {
+  const e = ETAPES[pStep], qi = +t.dataset.pq, q = etapeQs(e)[qi], good = +t.dataset.o === q.g, box = t.closest('.pq');
+  buzz();
+  if (good) { pOk[e.id + qi] = true; $$('.opt', box).forEach((o) => { o.disabled = true; }); t.classList.add('good'); t.insertAdjacentHTML('beforeend', ICO.check); }
+  else { t.classList.add('bad'); t.disabled = true; }
+  $('.qfb', box).textContent = typo(good ? 'Bravo ! ' + q.x : 'Pas tout à fait. ' + q.x + ' Essaie encore.');
+  if (etapeQs(e).every((_, i) => pOk[e.id + i])) {
+    const d = pDone(); d.add(e.id); store.set('parcours', [...d]);
+    render(false);
+    $('.pdone')?.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+  }
+}
+let gem = [];
+function gemShow(txt) { $('#gemout').innerHTML = txt; }
+function gemExample(word) {
+  const ls = [...word].map((ch) => LETTRES.find((l) => l.he === ch || l.fin === ch));
+  gem = ls; buzz();
+  gemShow('<bdi lang="he">' + word + '</bdi> = ' + esc(ls.map((l) => l.nom + ' ' + l.val).join(' + ')) + ' = <strong>' + ls.reduce((a, l) => a + l.val, 0) + '</strong>');
+}
+function gemRender() {
+  if (!gem.length) { gemShow(esc('Touche un exemple, ou compose ton mot avec les lettres ci-dessous.')); return; }
+  gemShow('<bdi lang="he">' + gem.map((l) => l.he).join('') + '</bdi> = ' + esc(gem.map((l) => l.val).join(' + ')) + ' = <strong>' + gem.reduce((a, l) => a + l.val, 0) + '</strong>');
+}
+
+// Cartes mémoire
+function viewCartes() {
+  const deck = store.get('deck', 'toutes'), st = store.get('cards', {}), c = fileCartes(deck, st)[0], m = maitrise(deck, st);
+  const back = c.deck === 'hist' ? '<span class="fa ' + (c.ar === 'Tradition' ? 'is-t' : 'is-f') + '">' + esc(c.ar) + '</span>' : '<span class="fa">' + esc(c.ar) + '</span>';
+  return '<section class="view learn cartes">' + subnav() + '<h1 id="h1">' + esc('Cartes mémoire') + '</h1>'
+    + chips('deck', DECKS, deck, 'Paquet de cartes')
+    + '<div class="mast"><p>' + ICO.trophy + '<span>' + esc('Maîtrisées : ' + m.n + ' / ' + m.tot) + '</span></p><div class="qbar"><i style="width:' + Math.round(m.n / m.tot * 100) + '%"></i></div></div>'
+    + '<div class="fstage"><button type="button" class="fcard deck-' + c.deck + '" id="fcard" data-id="' + c.id + '" aria-pressed="false" aria-label="' + esc('Carte : touche pour voir la réponse') + '"><span class="ff front">' + '<span class="fs">' + esc(c.sous) + '</span>' + (c.glyphe ? '<span class="fglyph" lang="he">' + c.glyphe + '</span>' : '<span class="fq">' + esc(c.av) + '</span>') + (c.he ? '<span class="fhe" lang="he">' + c.he + '</span>' : '') + '<span class="fhint">' + esc('Touche pour retourner') + '</span></span>'
+    + '<span class="ff back"><span class="fs">' + esc('Réponse') + '</span>' + back + '<span class="fp">' + esc(c.plus) + '</span></span></button></div>'
+    + '<p class="hint">' + esc('Glisse à droite : Je sais · à gauche : À revoir') + '</p>'
+    + '<div class="fbtns"><button type="button" class="btn" id="fagain">' + ICO.prev + '<span>' + esc('À revoir') + '</span></button><button type="button" class="btn primary" id="fknow"><span>' + esc('Je sais') + '</span>' + ICO.check + '</button></div>'
+    + (c.open ? '<button type="button" class="tg see wide" data-open="' + c.open + '">' + ICO.book + '<span>Voir la fiche</span></button>' : '') + '</section>';
+}
+function cardAnswer(know) {
+  const card = $('#fcard'); if (!card || card.dataset.done) return;
+  card.dataset.done = '1';
+  const st = store.get('cards', {}), id = card.dataset.id, b = st[id]?.b ?? 0;
+  st[id] = { b: know ? Math.min(4, b + 1) : 0, t: Date.now() }; store.set('cards', st); buzz();
+  if (reduced()) { render(false); return; }
+  card.classList.add('fly'); card.style.transform = 'translateX(' + (know ? 120 : -120) + '%) rotate(' + (know ? 12 : -12) + 'deg)';
+  setTimeout(() => render(false), 200);
+}
+function initCard() {
+  const card = $('#fcard'); if (!card) return;
+  let x0 = null, y0 = 0, dx = 0, id = null;
+  card.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; card.dataset.drag = ''; });
+  card.addEventListener('pointermove', (e) => {
+    if (x0 === null || e.pointerId !== id) return;
+    dx = e.clientX - x0;
+    if (!card.dataset.drag && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(e.clientY - y0)) { card.dataset.drag = '1'; card.setPointerCapture(id); card.classList.add('dragging'); }
+    if (card.dataset.drag) card.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 20 + 'deg)';
+  });
+  const end = () => {
+    if (x0 === null) return; x0 = null; card.classList.remove('dragging');
+    if (card.dataset.drag) { if (Math.abs(dx) > 70) cardAnswer(dx > 0); else card.style.transform = ''; setTimeout(() => { card.dataset.drag = ''; }, 0); }
+  };
+  card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+}
+
+// Défi sur l’Arbre
+let defi = null;
+function viewDefi() {
+  if (!defi) defi = { q: defiQuestion(), streak: 0, answered: false };
+  const best = store.get('defiBest', 0);
+  return '<section class="view learn defi">' + subnav() + '<h1 id="h1">' + esc('Défi sur l’Arbre') + '</h1>'
+    + '<div class="dprompt" id="dprompt"><p class="dq">' + esc(defi.q.p) + (defi.q.he ? ' <span lang="he" class="he">' + defi.q.he + '</span>' : '') + '</p><p class="dstreak" id="dstreak">' + ICO.trophy + '<span>' + esc('Série : ' + defi.streak + ' · record : ' + best) + '</span></p></div>'
+    + '<p class="dfb" id="dfb" role="status"></p><button type="button" class="btn primary" id="dnext" hidden>' + esc('Question suivante') + ICO.next + '</button>'
+    + '<div class="tree-wrap">' + treeSVG('tout') + '</div></section>';
+}
+function defiTap(id) {
+  if (!defi || defi.answered) return;
+  defi.answered = true; buzz();
+  const good = id === defi.q.id, tree = $('#tree');
+  const el = (x) => tree.querySelector('[data-open="' + x + '"]');
+  if (good) {
+    defi.streak++; const best = store.get('defiBest', 0); if (defi.streak > best) store.set('defiBest', defi.streak);
+    el(id).classList.add('d-ok');
+    $('#dfb').textContent = typo(['Bravo !', 'Exact !', 'Bien vu !', 'Parfait, continue !'][defi.streak % 4] + ' ' + defi.q.x);
+  } else {
+    defi.streak = 0; el(id).classList.add('d-bad'); el(defi.q.id).classList.add('d-show');
+    $('#dfb').textContent = typo('Pas celui-là. ' + defi.q.x);
+  }
+  $('#dfb').className = 'dfb ' + (good ? 'ok' : 'ko');
+  $('#dstreak span').textContent = typo('Série : ' + defi.streak + ' · record : ' + store.get('defiBest', 0));
+  $('#dnext').hidden = false;
+}
+
+// Fait vérifié ou tradition ?
+let fot = null;
+function viewFot() {
+  if (fot.i >= fot.qs.length) {
+    const best = store.get('fotBest', 0), nb = Math.max(best, fot.score); if (nb !== best) store.set('fotBest', nb);
+    return '<section class="view learn quiz">' + subnav() + '<h1 id="h1">Résultat</h1><div class="panel result"><p class="big">' + fot.score + '<small> / 8</small></p><p>' + esc(fot.score >= 7 ? 'Excellent : tu sais faire la différence !' : fot.score >= 4 ? 'Bien ! Relis l’étape 4 du parcours pour aller plus loin.' : 'Continue : l’étape 4 du parcours explique la différence.') + '</p><p class="best">' + ICO.trophy + esc('Meilleur score : ' + nb + ' / 8') + '</p><button type="button" class="btn primary" id="fotagain">Rejouer</button><button type="button" class="btn" id="fotback">' + esc('Retour aux quiz') + '</button></div></section>';
+  }
+  const q = fot.qs[fot.i];
+  return '<section class="view learn quiz">' + subnav() + '<h1 id="h1" class="vh">' + esc('Fait vérifié ou tradition ?') + '</h1><div class="panel"><p class="qprog">' + esc('Affirmation ' + (fot.i + 1) + ' sur 8 · score ' + fot.score) + '</p><div class="qbar"><i style="width:' + (fot.i * 12.5) + '%"></i></div>'
+    + '<h2 class="qq fots">' + esc(q.s) + '</h2><div class="opts fot2"><button type="button" class="opt fotb" data-r="fait">' + esc('Fait vérifié') + '</button><button type="button" class="opt fotb" data-r="tradition">Tradition</button></div><p class="qfb" role="status" id="qfb"></p><button type="button" class="btn primary" id="fotnext" hidden>' + (fot.i === 7 ? 'Voir le résultat' : 'Affirmation suivante') + '</button></div></section>';
+}
+const startFot = () => { const a = [...FOT]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } fot = { qs: a.slice(0, 8), i: 0, score: 0, answered: false }; };
+
 // ---- Routeur
-const VIEWS = { roue: viewRoue, arbre: viewArbre, lettres: viewLettres, quiz: viewQuiz, reperes: viewReperes };
-const TABS = [['roue', 'Roue'], ['arbre', 'Arbre'], ['lettres', '22 Lettres'], ['quiz', 'Quiz'], ['reperes', 'Repères']];
+const VIEWS = { roue: viewRoue, arbre: viewArbre, lettres: viewLettres, parcours: viewParcours, cartes: viewCartes, defi: viewDefi, quiz: viewQuiz, reperes: viewReperes };
+const TABS = [['roue', 'Roue'], ['arbre', 'Arbre'], ['lettres', '22 Lettres'], ['apprendre', 'Apprendre'], ['reperes', 'Repères']];
 let view = 'roue';
 function render(focus) {
   const m = $('#main');
   m.innerHTML = VIEWS[view]();
-  $$('#tabs a').forEach((a) => a.toggleAttribute('aria-current', false) || (a.dataset.v === view && a.setAttribute('aria-current', 'page')));
+  $$('#tabs a').forEach((a) => a.toggleAttribute('aria-current', false) || (a.dataset.v === (LEARN.includes(view) ? 'apprendre' : view) && a.setAttribute('aria-current', 'page')));
+  if (view === 'cartes') initCard();
   if (view === 'roue') initRoue();
   if (view === 'reperes') { const q = $('#q'); q.value = sessionStorage.getItem('arbre32.q') || ''; renderResults(q.value); q.addEventListener('input', () => { sessionStorage.setItem('arbre32.q', q.value); renderResults(q.value); }); }
   if (focus) $('#h1')?.focus({ preventScroll: true });
@@ -314,10 +461,13 @@ function swap(fn) {
 }
 function route() {
   const v = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  const nv = VIEWS[v] ? v : 'roue';
+  let nv = VIEWS[v] ? v : 'roue';
+  if (v === 'apprendre') { nv = store.get('sub', 'parcours'); if (!LEARN.includes(nv)) nv = 'parcours'; history.replaceState(null, '', '#/' + nv); }
+  if (LEARN.includes(nv)) store.set('sub', nv);
   const changed = nv !== view, first = view === '';
   view = nv;
   if (changed && nv === 'quiz' && quiz && quiz.i >= quiz.qs.length) quiz = null;
+  if (changed && nv === 'quiz' && fot && fot.i >= fot.qs.length) fot = null;
   if (changed && !first) swap(() => { render(true); scrollTo(0, 0); }); else render(changed);
 }
 
@@ -334,7 +484,34 @@ document.addEventListener('click', (e) => {
     if (store.get('flash', false)) { const li = t.closest('.lcard'); const on = li.classList.toggle('revealed'); t.setAttribute('aria-label', typo(on ? 'Cacher la réponse' : t.dataset.nom + ' : révéler la réponse')); buzz(); return; }
     openSheet(t.dataset.card); return;
   }
+  if (view === 'defi' && t.closest('#tree')) { defiTap(t.dataset.open); return; }
+  if (t.dataset.gl) {
+    const card = document.getElementById(t.getAttribute('aria-controls')), on = t.getAttribute('aria-expanded') === 'true', g = glossById(t.dataset.gl);
+    $$('.gl', t.closest('.glos')).forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    if (on) { card.hidden = true; return; }
+    t.setAttribute('aria-expanded', 'true'); card.hidden = false; buzz();
+    card.innerHTML = '<p><strong>' + esc(g.t) + '</strong> ' + heb(esc(g.d)) + '</p>'; return;
+  }
   if (t.dataset.open) { openSheet(t.dataset.open); return; }
+  if (t.dataset.step) { pStep = +t.dataset.step; buzz(); swap(() => render(false)); return; }
+  if (t.dataset.pq !== undefined && view === 'parcours') { pAnswer(t); return; }
+  if (t.id === 'pnext') { pStep = Math.min(3, pStep + 1); buzz(); swap(() => { render(true); scrollTo(0, 0); }); return; }
+  if (t.dataset.gemex) { gemExample(t.dataset.gemex); return; }
+  if (t.dataset.gem) { if (gem.length < 8) gem.push(LETTRE_BY_ID[t.dataset.gem]); buzz(); gemRender(); return; }
+  if (t.id === 'gemclr') { gem = []; gemRender(); return; }
+  if (t.id === 'fcard') { if (t.dataset.drag) return; const on = t.classList.toggle('flipped'); t.setAttribute('aria-pressed', on); t.setAttribute('aria-label', typo(on ? 'Carte retournée : réponse visible' : 'Carte : touche pour voir la réponse')); buzz(); return; }
+  if (t.id === 'fknow' || t.id === 'fagain') { cardAnswer(t.id === 'fknow'); return; }
+  if (t.id === 'dnext') { defi = { q: defiQuestion(defi.q.id), streak: defi.streak, answered: false }; render(false); $('#dprompt').scrollIntoView({ block: 'nearest' }); return; }
+  if (t.id === 'fotstart' || t.id === 'fotagain') { startFot(); buzz(); render(true); return; }
+  if (t.id === 'fotback') { fot = null; render(true); return; }
+  if (t.classList.contains('fotb') && fot && !fot.answered) {
+    const q = fot.qs[fot.i], good = t.dataset.r === q.r; fot.answered = true; if (good) fot.score++;
+    $$('.fotb').forEach((o) => { o.disabled = true; if (o.dataset.r === q.r) { o.classList.add('good'); o.insertAdjacentHTML('beforeend', ICO.check); } });
+    if (!good) { t.classList.add('bad'); t.insertAdjacentHTML('beforeend', ICO.close); }
+    buzz(); $('#qfb').textContent = typo((good ? 'Bonne réponse ! ' : 'Pas tout à fait. ') + q.x);
+    $('#fotnext').hidden = false; $('#fotnext').focus(); return;
+  }
+  if (t.id === 'fotnext') { fot.i++; fot.answered = false; render(true); return; }
   if (t.dataset.fait) { e.preventDefault(); const el = $('#fait-' + t.dataset.fait); el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); setTimeout(() => el.classList.remove('hl'), 1600); return; }
   if (t.dataset.lex) { e.preventDefault(); const el = $('#lex-' + t.dataset.lex); el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); setTimeout(() => el.classList.remove('hl'), 1600); return; }
   if (t.classList.contains('chip')) {
@@ -362,13 +539,13 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   const t = e.target.closest?.('[data-open][role=button]');
-  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSheet(t.dataset.open); }
+  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (view === 'defi' && t.closest('#tree')) defiTap(t.dataset.open); else openSheet(t.dataset.open); }
   if ($('#sheet').open && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && cur && !e.target.closest('input')) { const n = cur.n + (e.key === 'ArrowRight' ? 1 : -1); if (n >= 1 && n <= 32) openSheet(CHEMINS[n - 1].id); }
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'flash') { store.set('flash', e.target.checked); render(false); } });
 
 // ---- Démarrage
-$('#tabs').innerHTML = TABS.map(([v, t]) => '<a href="#/' + v + '" data-v="' + v + '">' + ICO[v] + '<span>' + esc(t) + '</span></a>').join('');
+$('#tabs').innerHTML = TABS.map(([v, t]) => '<a href="#/' + v + '" data-v="' + v + '">' + (ICO[v] || ICO.quiz) + '<span>' + esc(t) + '</span></a>').join('');
 $('#sh-close').innerHTML = ICO.close; $('#sh-prev').innerHTML = ICO.prev + '<span>Précédent</span>'; $('#sh-next').innerHTML = '<span>Suivant</span>' + ICO.next;
 applyTheme(store.get('theme', null));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(store.get('theme', null)));
