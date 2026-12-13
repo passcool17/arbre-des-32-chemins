@@ -412,8 +412,8 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   await go(page, '#/defi');
   const target = async () => page.evaluate(() => {
     const p = document.querySelector('.dq').textContent.replace(/[\u00a0\u202f]/g, ' ');
-    let m = p.match(/\(([^)]+)\)$/); if (m) return '.t-seph[data-open=' + [...document.querySelectorAll('.t-seph')].find((g) => g.getAttribute('aria-label').includes(': ' + m[1] + ',')).dataset.open + ']';
-    m = p.match(/lettre (\S+)/); if (m) return '.t-badge[data-open=' + [...document.querySelectorAll('.t-badge')].find((g) => g.getAttribute('aria-label').includes(' : ' + m[1] + ',')).dataset.open + ']';
+    let m = p.match(/\(([^)]+)\)$/); if (m) return '.t-seph[data-open=' + [...document.querySelectorAll('.t-seph')].find((g) => g.getAttribute('aria-label').replace(/[\u00a0\u202f]/g, ' ').includes(': ' + m[1] + ',')).dataset.open + ']';
+    m = p.match(/lettre (\S+)/); if (m) return '.t-badge[data-open=' + [...document.querySelectorAll('.t-badge')].find((g) => g.getAttribute('aria-label').replace(/[\u00a0\u202f]/g, ' ').includes(' : ' + m[1] + ',')).dataset.open + ']';
     m = p.match(/relie (\S+) et (\S+)$/); return '.t-badge[data-open=' + [...document.querySelectorAll('.t-badge')].find((g) => g.getAttribute('aria-label').includes('relie ' + m[1] + ' et ' + m[2])).dataset.open + ']';
   });
   ok(/^Touche /.test(N(await page.locator('.dq').innerText())), 'défi : consigne « Touche… »');
