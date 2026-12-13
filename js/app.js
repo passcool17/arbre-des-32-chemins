@@ -4,7 +4,7 @@ import { picto, sym, ICO } from './glyphs.js';
 import { makeQuiz } from './quiz.js';
 import { enClair, GLOSS_COURT, glossById, FOT, FOT_ETAPE, ETAPES, DECKS, fileCartes, maitrise, defiQuestion } from './learn.js';
 
-export const VERSION = '1.0.5';
+export const VERSION = '1.0.6';
 // Micro-retour tactile : jamais d’erreur si non pris en charge.
 export const buzz = () => { try { navigator.vibrate?.(10); } catch { /* non pris en charge */ } };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -403,8 +403,7 @@ function viewDefi() {
   if (!defi) defi = { q: defiQuestion(), streak: 0, answered: false };
   const best = store.get('defiBest', 0);
   return '<section class="view learn defi">' + subnav() + '<h1 id="h1">' + esc('Défi sur l’Arbre') + '</h1>'
-    + '<div class="dprompt" id="dprompt"><p class="dq">' + esc(defi.q.p) + (defi.q.he ? ' <span lang="he" class="he">' + defi.q.he + '</span>' : '') + '</p><p class="dstreak" id="dstreak">' + ICO.trophy + '<span>' + esc('Série : ' + defi.streak + ' · record : ' + best) + '</span></p></div>'
-    + '<p class="dfb" id="dfb" role="status"></p><button type="button" class="btn primary" id="dnext" hidden>' + esc('Question suivante') + ICO.next + '</button>'
+    + '<div class="dprompt" id="dprompt"><p class="dq">' + esc(defi.q.p) + (defi.q.he ? ' <span lang="he" class="he">' + defi.q.he + '</span>' : '') + '</p><p class="dstreak" id="dstreak">' + ICO.trophy + '<span>' + esc('Série : ' + defi.streak + ' · record : ' + best) + '</span></p><p class="dfb" id="dfb" role="status" hidden></p><button type="button" class="btn primary" id="dnext" hidden>' + esc('Question suivante') + ICO.next + '</button></div>'
     + '<div class="tree-wrap">' + treeSVG('tout') + '</div></section>';
 }
 function defiTap(id) {
@@ -422,7 +421,7 @@ function defiTap(id) {
   }
   $('#dfb').className = 'dfb ' + (good ? 'ok' : 'ko');
   $('#dstreak span').textContent = typo('Série : ' + defi.streak + ' · record : ' + store.get('defiBest', 0));
-  $('#dnext').hidden = false;
+  $('#dfb').hidden = false; $('#dnext').hidden = false;
 }
 
 // Fait vérifié ou tradition ?

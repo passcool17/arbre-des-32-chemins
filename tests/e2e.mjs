@@ -245,8 +245,8 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   await go(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForTimeout(800);
-  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.5'); return { k, n: (await c.keys()).length }; });
-  ok(keys.k.includes('arbre-des-32-chemins-1.0.5') && keys.n >= 13, 'SW cache arbre-des-32-chemins-1.0.5 (' + keys.n + ')');
+  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.6'); return { k, n: (await c.keys()).length }; });
+  ok(keys.k.includes('arbre-des-32-chemins-1.0.6') && keys.n >= 13, 'SW cache arbre-des-32-chemins-1.0.6 (' + keys.n + ')');
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#h1');
   ok(await page.locator('.sector').count() === 22, 'hors ligne : la roue s’affiche');
@@ -446,7 +446,7 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   ok(fotOk, 'fait ou tradition : 14 affirmations (7 faits, 7 traditions)');
   // Hors ligne
   await page.evaluate(async () => { await navigator.serviceWorker.ready; }); await page.waitForTimeout(800);
-  ok(await page.evaluate(async () => !!(await (await caches.open('arbre-des-32-chemins-1.0.5')).match('js/learn.js'))), 'SW : js/learn.js en cache');
+  ok(await page.evaluate(async () => !!(await (await caches.open('arbre-des-32-chemins-1.0.6')).match('js/learn.js'))), 'SW : js/learn.js en cache');
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#h1'); await page.waitForTimeout(300);
   for (const v of ['parcours', 'cartes', 'defi']) { await page.evaluate((x) => { location.hash = '#/' + x; }, v); await page.waitForFunction((x) => document.querySelector('.subnav a[aria-current=page]')?.dataset.sub === x, v); await settle(page); ok(await page.locator('.subnav').count() === 1, 'hors ligne : ' + v); }
@@ -459,6 +459,38 @@ await session({ width: 412, height: 915 }, 'dark', async (page) => {
   await go(page, '#/cartes'); await page.locator('#fcard').click(); await page.waitForTimeout(650); await generic(page, 'sombre carte retournée');
   await go(page, '#/roue'); await page.locator('.ribbon .rb[data-open=kether]').click(); await page.waitForTimeout(500);
   await page.locator('#sheet .gl[data-gl=sephirah]').click(); ok(await page.locator('#sheet .gl-card').isVisible(), 'sombre : glossaire dans la fiche');
+});
+
+
+// ---- v1.0.6 : Défi sur l’Arbre, réponse en bas de l’arbre (P2) et cadre de focus (P3)
+for (const scheme of ['light', 'dark']) await session({ width: 412, height: 915 }, scheme, async (page) => {
+  await go(page, '#/defi');
+  for (const id of ['tav', 'shin', 'malkuth']) {
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })); await page.waitForTimeout(150);
+    const y = await page.evaluate(() => scrollY);
+    await page.locator('#tree [data-open=' + id + ']').dispatchEvent('click'); await page.waitForTimeout(250);
+    const m = await page.evaluate(() => {
+      const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+      const hit = (s) => { const b = document.querySelector(s).getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && document.querySelector(s).contains(e); };
+      return { y: scrollY, max: document.documentElement.scrollHeight - innerHeight, fb: r('#dfb'), nx: r('#dnext'), pr: r('#dprompt'), bar: r('.bar'), tabs: r('.tabs'), vh: innerHeight, fbHit: hit('#dfb'), nxHit: hit('#dnext'), inCard: !!document.querySelector('#dprompt #dfb') && !!document.querySelector('#dprompt #dnext'), txt: document.querySelector('#dfb').innerText.length };
+    });
+    const vis = (q) => q.top >= m.bar.bottom && q.bottom <= m.vh && q.bottom <= m.tabs.top;
+    ok(y > 100 && m.max - m.y < 2 || await page.locator('#tree [data-open=' + id + ']').evaluate((g, pb) => { const b = g.getBoundingClientRect(); return b.top >= pb && b.bottom <= innerHeight; }, m.pr.bottom), scheme + ' défi bas (' + id + ') : page restée en bas (scrollY ' + Math.round(m.y) + ' / max ' + Math.round(m.max) + ')');
+    ok(m.inCard && m.txt > 5 && vis(m.fb) && m.fbHit, scheme + ' défi bas (' + id + ') : retour visible sans défiler ' + JSON.stringify(m.fb) + ' barre ' + Math.round(m.bar.bottom));
+    ok(vis(m.nx) && m.nxHit, scheme + ' défi bas (' + id + ') : « Question suivante » visible ' + JSON.stringify(m.nx));
+    ok(m.pr.top >= m.bar.bottom - 0.5 && m.pr.bottom <= m.vh, scheme + ' défi bas (' + id + ') : consigne collante sous la barre, non coupée');
+    if (id === 'tav') {
+      const f = await page.evaluate(() => { const g = document.querySelector('#tree [data-open=tav]'); return { fv: g.matches(':focus-visible'), o: getComputedStyle(g).outlineStyle, w: getComputedStyle(g).outlineWidth }; });
+      ok(f.o === 'none' || f.w === '0px', scheme + ' défi : pas de cadre de focus au toucher (' + JSON.stringify(f) + ')');
+      await generic(page, scheme + ' défi bas');
+      if (scheme === 'light') await page.screenshot({ path: SHOTS + '/23-defi-bas-retour-v106.png' });
+    }
+    await page.locator('#dnext').click(); await page.waitForTimeout(150);
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.keyboard.press('Tab');
+  const kb = await page.evaluate(() => { const g = document.querySelector('#tree [data-open=kether]'); g.focus(); return { fv: g.matches(':focus-visible'), dot: getComputedStyle(g.querySelector('.t-dot')).stroke }; });
+  ok(kb.fv && kb.dot !== '', 'défi : focus clavier visible sur une sphère (' + JSON.stringify(kb) + ')');
 });
 
 // ---- Sombre portrait
@@ -475,14 +507,14 @@ await session({ width: 412, height: 915 }, 'dark', async (page) => {
   for (const v of ['arbre', 'lettres', 'reperes']) { await page.locator('#theme').click(); await go(page, '#/' + v); await generic(page, v + ' thème'); }
 });
 
-// ---- Mise à jour du service worker 1.0.4 -> 1.0.5
+// ---- Mise à jour du service worker 1.0.5 -> 1.0.6
 await session({ width: 412, height: 915 }, 'light', async (page) => {
   await go(page); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.4'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.5'); });
-  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.5') && !!(await navigator.serviceWorker.getRegistration())?.active; });
+  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.5'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.6'); });
+  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.6') && !!(await navigator.serviceWorker.getRegistration())?.active; });
   await page.waitForTimeout(500);
   const k = await page.evaluate(() => caches.keys());
-  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.5', 'mise à jour SW : ancien cache 1.0.4 supprimé (' + k.join(',') + ')');
+  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.6', 'mise à jour SW : ancien cache 1.0.5 supprimé (' + k.join(',') + ')');
   ok(await page.locator('.sector').count() === 22, 'mise à jour SW : app intacte');
 });
 

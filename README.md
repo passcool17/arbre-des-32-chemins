@@ -4,8 +4,8 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 
 - **Lien** : https://passcool17.github.io/arbre-des-32-chemins/
 - **Dépôt** : https://github.com/passcool17/arbre-des-32-chemins
-- **Version** : 1.0.5 (cache SW `arbre-des-32-chemins-1.0.5`)
-- **État** : v1.0.4 publiée. v1.0.5 ajoute l’espace « Apprendre » pensé pour 14 ans (demande de Pascal du 13 déc. 2026) ; e2e local et en ligne PASS, en attente du QA léger. Pas « terminé » avant ce test.
+- **Version** : 1.0.6 (cache SW `arbre-des-32-chemins-1.0.6`)
+- **État** : v1.0.6 corrige les 2 bugs du QA léger v1.0.5 (1 P2, 1 P3) ; e2e local et en ligne PASS, en attente du retest QA ciblé. Pas « terminé » avant ce test.
 
 ## Fonctions
 1. **Roue** (vue par défaut) : roue SVG gravée, médaillon central avec les 10 Sephirot, 22 secteurs (n° du chemin + pictogramme, lettre hébraïque, nom + valeur, élément / planètes SY et GD / signe). Filtres (Tout, 3 Mères, 7 Doubles, 12 Simples, 10 Sephirot), zoom −/100 %/+ avec glisser et pincer, ruban d'accès rapide aux 32 chemins.
@@ -17,6 +17,11 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 - **Kit 2b** : icônes SVG uniformes (aucun émoji), animations à ressort `cubic-bezier(0.22, 1, 0.36, 1)`, View Transitions API entre onglets, `prefers-reduced-motion` respecté (pas de transition ni d'animation), `navigator.vibrate?.(10)` sur les actions clés.
 - Thème clair parchemin / sombre encre et or (auto + bouton, `arbre32.theme`). Données locales : `arbre32.studied`, `arbre32.favs`, `arbre32.quizBest`.
 - 100 % local, hors ligne (service worker manuel), aucune police ni CDN externe.
+
+## v1.0.6 : corrections du Défi sur l’Arbre
+- P2 : le retour et le bouton « Question suivante » sont maintenant dans la consigne collante, sous la série : visibles sans défiler même après une réponse en bas de l’arbre (Tav, Shin, Malkuth). Retour masqué tant qu’on n’a pas répondu.
+- P3 : plus de cadre noir carré au toucher d’une cible du défi ; le focus clavier garde son anneau (contour de la sphère ou de la pastille).
+- Test e2e : page en bas du Défi, toucher Tav, Shin et Malkuth, retour et bouton dans la zone visible (clair et sombre) ; mise à jour du service worker 1.0.5 → 1.0.6. Capture 23.
 
 ## v1.0.5 : Apprendre pour 14 ans
 - Onglet « Quiz » renommé **Apprendre** (toujours 5 onglets) ; sous-onglets `#/parcours` · `#/cartes` · `#/defi` · `#/quiz` ; `#/apprendre` rouvre le dernier sous-onglet (`arbre32.sub`).
