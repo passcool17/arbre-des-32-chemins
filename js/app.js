@@ -1,9 +1,9 @@
 // Arbre des 32 Chemins : application (routeur, vues, fiche, quiz, recherche).
-import { SEPHIROT, LETTRES, CHEMINS, SEPH_BY_ID, LETTRE_BY_ID, GROUPES, PILIERS, LEXIQUE, SOURCES, cheminById, corrTexte } from './data.js';
+import { SEPHIROT, LETTRES, CHEMINS, SEPH_BY_ID, LETTRE_BY_ID, GROUPES, PILIERS, LEXIQUE, SOURCES, FAITS, NOTES_LETTRES, cheminById, corrTexte } from './data.js';
 import { picto, sym, ICO } from './glyphs.js';
 import { makeQuiz } from './quiz.js';
 
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 // Micro-retour tactile : jamais d’erreur si non pris en charge.
 export const buzz = () => { try { navigator.vibrate?.(10); } catch { /* non pris en charge */ } };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -180,8 +180,8 @@ function viewQuiz() {
 }
 
 // ---- Repères
-const INDEX = [...CHEMINS.map((c) => { const it = c.item; return { c, txt: norm([c.n, it.nom, it.he, it.fr, it.tr, it.val, it.sens, it.intel, it.pilier && PILIERS[it.pilier], it.groupe && GROUPES[it.groupe].long, it.corr?.fr, it.sy && 'saturne'.length && it.sy.fr, it.gd?.fr, it.tarot && it.tarot.num + ' ' + it.tarot.nom, it.tarot?.note, it.heNom, c.kind === 'lettre' ? 'chemin ' + c.n + ' sy sefer yetzirah gra kaplan gd golden dawn hermetique tarot' : 'chemin ' + c.n + ' sephirah'].filter((x) => x != null).join(' | ')) }; }),
-  ...LEXIQUE.map((g) => ({ g, txt: norm(g.t + ' ' + g.d) }))];
+const INDEX = [...CHEMINS.map((c) => { const it = c.item; return { c, txt: norm([c.n, it.nom, it.he, it.fr, it.tr, it.val, it.sens, it.intel, it.pilier && PILIERS[it.pilier], it.groupe && GROUPES[it.groupe].long, it.corr?.fr, it.sy && 'saturne'.length && it.sy.fr, it.gd?.fr, it.tarot && it.tarot.num + ' ' + it.tarot.nom, it.tarot?.note, it.heNom, it.note && [NOTES_LETTRES[it.note].label, NOTES_LETTRES[it.note].d, NOTES_LETTRES[it.note].label2, NOTES_LETTRES[it.note].d2].filter(Boolean).join(' '), c.kind === 'lettre' ? 'chemin ' + c.n + ' sy sefer yetzirah gra kaplan gd golden dawn hermetique tarot' : 'chemin ' + c.n + ' sephirah'].filter((x) => x != null).join(' | ')) }; }),
+  ...LEXIQUE.map((g) => ({ g, txt: norm(g.t + ' ' + g.d) })), ...FAITS.map((f) => ({ f, txt: norm(f.t + ' ' + f.d + ' ' + (f.id === 'chandelier' ? 'josephe philon' : 'psaume')) }))];
 export function search(q) {
   const toks = norm(q).trim().split(/\s+/).filter(Boolean); if (!toks.length) return [];
   const m = norm(q).trim().match(/^chemins? (\d{1,2})$/);
@@ -192,6 +192,7 @@ function viewReperes() {
   return '<section class="view reperes"><h1 id="h1">Repères</h1>'
     + '<div class="searchbox"><label for="q">' + ICO.search + 'Rechercher</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Aleph, bœuf, 400, bélier, Kether…"></div><div id="results" aria-live="polite"></div>'
     + '<h2 id="lexique" class="ih">' + ICO.book + 'Lexique</h2><dl class="lex">' + LEXIQUE.map((g) => '<div id="lex-' + g.id + '"><dt>' + esc(g.t) + '</dt><dd>' + esc(g.d) + '</dd></div>').join('') + '</dl>'
+    + '<h2 id="histoire" class="ih">' + ICO.book + esc('Histoire et faits vérifiés') + '</h2><div class="notes faits">' + FAITS.map((f) => '<p id="fait-' + f.id + '"><strong>' + esc(f.t) + '</strong> ' + esc(f.d) + '</p>').join('') + '<p class="foot">' + esc('Sources : Psaume 119 ; Josèphe, Guerre des Juifs 5.217 ; Philon, Qui est l’héritier des choses divines, § 221 (voir le tableau des sources).') + '</p></div>'
     + '<h2 id="traditions" class="ih">' + ICO.scale + esc('Traditions : ce qui diffère') + '</h2><div class="notes">'
     + '<p><strong>' + esc('Les 7 Doubles et les planètes.') + '</strong> ' + esc('Le Sefer Yetzirah existe en plusieurs versions. Selon celle du Gra (éd. Aryeh Kaplan) : Beth Saturne, Gimel Jupiter, Daleth Mars, Kaph Soleil, Peh Vénus, Resh Mercure, Tav Lune. La Golden Dawn suit un autre ordre : Beth Mercure, Gimel Lune, Daleth Vénus, Kaph Jupiter, Peh Mars, Resh Soleil, Tav Saturne. L’appli montre toujours les deux, marquées SY et GD.') + '</p>'
     + '<p><strong>' + esc('Force et Justice.') + '</strong> ' + esc('Dans le Tarot de Marseille, la Justice est l’arcane VIII et la Force l’arcane XI. La Golden Dawn les a échangées (Force VIII sur Teth, Justice XI sur Lamed) pour suivre l’ordre du Lion et de la Balance.') + '</p>'
@@ -208,6 +209,7 @@ function renderResults(q) {
   if (!r.length) { box.innerHTML = '<p class="empty">' + esc('Aucun résultat pour « ' + q.trim() + ' ».') + '</p>'; return; }
   box.innerHTML = '<p class="count">' + r.length + ' résultat' + (r.length > 1 ? 's' : '') + '</p><ul class="res">' + r.map((e) => e.c
     ? '<li><button type="button" class="prow" data-open="' + e.c.id + '"><span class="pn">' + e.c.n + '</span><span class="pbody"><strong>' + (e.c.kind === 'lettre' ? '<span lang="he" class="he">' + e.c.item.he + '</span> ' : '') + esc(e.c.item.nom) + '</strong><span>' + esc(e.c.kind === 'lettre' ? e.c.item.sens + ' · valeur ' + e.c.item.val + ' · ' + corrTexte(e.c.item) + ' · ' + e.c.item.tarot.num + ' ' + e.c.item.tarot.nom : e.c.item.fr + ' · ' + e.c.item.intel) + '</span></span></button></li>'
+    : e.f ? '<li><a class="prow" href="#/reperes" data-fait="' + e.f.id + '"><span class="pn">Hist</span><span class="pbody"><strong>' + esc(e.f.t) + '</strong><span>' + esc(e.f.d.slice(0, 110) + '…') + '</span></span></a></li>'
     : '<li><a class="prow" href="#/reperes" data-lex="' + e.g.id + '"><span class="pn">Lex</span><span class="pbody"><strong>' + esc(e.g.t) + '</strong><span>' + esc(e.g.d.slice(0, 110) + (e.g.d.length > 110 ? '…' : '')) + '</span></span></a></li>').join('') + '</ul>';
 }
 
@@ -230,7 +232,8 @@ function sheetHTML(c) {
         : row(it.groupe === 'mere' ? 'Élément (les deux traditions)' : 'Signe du zodiaque (les deux traditions)', sym(it.corr.k, 'csym') + esc(it.corr.fr)))
       + row('Relie', '<span class="links"><button type="button" class="mini" data-open="' + a.id + '">' + a.n + ' ' + esc(a.nom) + '</button><span aria-hidden="true">–</span><button type="button" class="mini" data-open="' + b.id + '">' + b.n + ' ' + esc(b.nom) + '</button></span>')
       + row('Intelligence', esc(it.intel))
-      + row('Tarot · Tradition hermétique / Golden Dawn', esc(it.tarot.num + ' ' + it.tarot.nom) + (it.tarot.note ? '<small>' + esc(it.tarot.note) + '</small>' : ''), 'gd') + '</dl>';
+      + row('Tarot · Tradition hermétique / Golden Dawn', esc(it.tarot.num + ' ' + it.tarot.nom) + (it.tarot.note ? '<small>' + esc(it.tarot.note) + '</small>' : ''), 'gd') + '</dl>'
+      + (NOTES_LETTRES[it.note] ? (() => { const n = NOTES_LETTRES[it.note]; return '<div class="sh-trad"><p class="eyebrow">' + esc(n.label) + '</p><p>' + esc(n.d).replace(/יהוה/, '<bdi lang="he">יהוה</bdi>').replace(/תָּו|אמת/g, (m) => '<bdi lang="he">' + m + '</bdi>').replace(/\(10 \+ 5 \+ 6 \+ 5 = 26\)/, '<bdi>(10 + 5 + 6 + 5 = 26)</bdi>') + (n.pied ? '<small>' + esc(n.pied) + '</small>' : '') + '</p></div>' + (n.label2 ? '<div class="sh-trad sh-trad2"><p class="eyebrow">' + esc(n.label2) + '</p><p>' + esc(n.d2) + '</p></div>' : ''); })() : '');
   }
   h += '<div class="sh-act"><button type="button" class="tg fav wide" data-fav="' + c.id + '" aria-pressed="' + favs.has(c.id) + '">' + ICO.star + '<span>Favori</span></button><button type="button" class="tg stu wide" data-stu="' + c.id + '" aria-pressed="' + studied.has(c.id) + '">' + ICO.check + '<span>' + esc('Étudié') + '</span></button></div>';
   return h;
@@ -332,6 +335,7 @@ document.addEventListener('click', (e) => {
     openSheet(t.dataset.card); return;
   }
   if (t.dataset.open) { openSheet(t.dataset.open); return; }
+  if (t.dataset.fait) { e.preventDefault(); const el = $('#fait-' + t.dataset.fait); el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); setTimeout(() => el.classList.remove('hl'), 1600); return; }
   if (t.dataset.lex) { e.preventDefault(); const el = $('#lex-' + t.dataset.lex); el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); setTimeout(() => el.classList.remove('hl'), 1600); return; }
   if (t.classList.contains('chip')) {
     buzz();

@@ -297,3 +297,9 @@ dialog#sheet[open] { animation: sheet-in .38s var(--spring); }
   .src td::before { content: attr(data-l); display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-ink); }
   .src td:first-child { font-weight: 700; padding-bottom: 4px; } .src td:first-child::before { display: none; }
 }
+
+.sh-trad { margin: var(--s4) 0 var(--s2); padding: var(--s3); border-left: 3px solid var(--red); background: var(--parch-2); border-radius: 0 var(--r) var(--r) 0; }
+.sh-trad p { margin: 0 0 4px; } .sh-trad small { display: block; color: var(--ink-2); font-style: italic; }
+.faits p { margin: 0 0 var(--s3); padding: var(--s3); border-left: 3px solid var(--gold); background: var(--parch-2); border-radius: 0 var(--r) var(--r) 0; transition: background .3s; }
+.faits p.hl { background: var(--parch-3); }
+.faits .foot { border: 0; background: transparent; padding: 0; }
