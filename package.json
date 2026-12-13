@@ -1,0 +1,1 @@
+{ "name": "arbre-des-32-chemins", "private": true, "type": "module", "scripts": { "test": "node tests/e2e.mjs" }, "devDependencies": { "playwright-core": "^1.50.0" } }
