@@ -2,9 +2,10 @@
 import { SEPHIROT, LETTRES, CHEMINS, SEPH_BY_ID, LETTRE_BY_ID, GROUPES, PILIERS, LEXIQUE, SOURCES, FAITS, NOTES_LETTRES, cheminById, corrTexte } from './data.js';
 import { picto, sym, ICO } from './glyphs.js';
 import { makeQuiz } from './quiz.js';
+import { initLiens, section as lkSection, constellation, parseHash, noteRetour, highlight, retourInline } from './liens.js';
 import { enClair, GLOSS_COURT, glossById, FOT, FOT_ETAPE, ETAPES, DECKS, fileCartes, maitrise, defiQuestion } from './learn.js';
 
-export const VERSION = '1.0.6';
+export const VERSION = '1.0.7';
 // Micro-retour tactile : jamais d’erreur si non pris en charge.
 export const buzz = () => { try { navigator.vibrate?.(10); } catch { /* non pris en charge */ } };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -193,8 +194,8 @@ export function search(q) {
 function viewReperes() {
   return '<section class="view reperes"><h1 id="h1">Repères</h1>'
     + '<div class="searchbox"><label for="q">' + ICO.search + 'Rechercher</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Aleph, bœuf, 400, bélier, Kether…"></div><div id="results" aria-live="polite"></div>'
-    + '<h2 id="lexique" class="ih">' + ICO.book + 'Lexique</h2><dl class="lex">' + LEXIQUE.map((g) => '<div id="lex-' + g.id + '"><dt>' + esc(g.t) + '</dt><dd>' + heb(esc(g.d)) + '</dd></div>').join('') + '</dl>'
-    + '<h2 id="histoire" class="ih">' + ICO.book + esc('Histoire et faits vérifiés') + '</h2><div class="notes faits">' + FAITS.map((f) => f.paires ? '<div class="fait-eso" id="fait-' + f.id + '"><p class="eyebrow">' + esc(f.label) + '</p><p><strong>' + esc(f.t) + '</strong></p><p>' + esc(f.d) + '</p><dl class="anges">' + f.paires.map(([p, a]) => '<div><dt>' + esc(p) + '</dt><dd>' + esc(a) + '</dd></div>').join('') + '</dl></div>' : '<p id="fait-' + f.id + '"><strong>' + esc(f.t) + '</strong> ' + esc(f.d) + (f.sub ? '</p><div class="fait-sub"><p class="eyebrow">' + esc(f.sub.label) + '</p><p>' + esc(f.sub.d) + '</p></div><p class="fait-tail">' : '') + '</p>').join('') + '<p class="foot">' + esc('Sources : Psaume 119 ; Josèphe, Guerre des Juifs 5.217 ; Philon, Qui est l’héritier des choses divines, § 221 ; Trithème, De septem secundeis ; Hérodote, Histoires 5.58 (voir le tableau des sources).') + '</p></div>'
+    + '<h2 id="lexique" class="ih">' + ICO.book + 'Lexique</h2><dl class="lex">' + LEXIQUE.map((g) => '<div id="lex-' + g.id + '"><dt>' + esc(g.t) + '</dt><dd>' + heb(esc(g.d)) + '</dd>' + ((s) => s ? '<dd class="lk-dd">' + s + '</dd>' : '')(lkSection('reperes/lex-' + g.id)) + '</div>').join('') + '</dl>'
+    + '<h2 id="histoire" class="ih">' + ICO.book + esc('Histoire et faits vérifiés') + '</h2><div class="notes faits">' + FAITS.map((f) => (f.paires ? '<div class="fait-eso" id="fait-' + f.id + '"><p class="eyebrow">' + esc(f.label) + '</p><p><strong>' + esc(f.t) + '</strong></p><p>' + esc(f.d) + '</p><dl class="anges">' + f.paires.map(([p, a]) => '<div><dt>' + esc(p) + '</dt><dd>' + esc(a) + '</dd></div>').join('') + '</dl></div>' : '<p id="fait-' + f.id + '"><strong>' + esc(f.t) + '</strong> ' + esc(f.d) + (f.sub ? '</p><div class="fait-sub"><p class="eyebrow">' + esc(f.sub.label) + '</p><p>' + esc(f.sub.d) + '</p></div><p class="fait-tail">' : '') + '</p>') + lkSection('reperes/fait-' + f.id)).join('') + '<p class="foot">' + esc('Sources : Psaume 119 ; Josèphe, Guerre des Juifs 5.217 ; Philon, Qui est l’héritier des choses divines, § 221 ; Trithème, De septem secundeis ; Hérodote, Histoires 5.58 (voir le tableau des sources).') + '</p></div>'
     + '<h2 id="traditions" class="ih">' + ICO.scale + esc('Traditions : ce qui diffère') + '</h2><div class="notes">'
     + '<p><strong>' + esc('Les 7 Doubles et les planètes.') + '</strong> ' + esc('Le Sefer Yetzirah existe en plusieurs versions. Selon celle du Gra (éd. Aryeh Kaplan) : Beth Saturne, Gimel Jupiter, Daleth Mars, Kaph Soleil, Peh Vénus, Resh Mercure, Tav Lune. La Golden Dawn suit un autre ordre : Beth Mercure, Gimel Lune, Daleth Vénus, Kaph Jupiter, Peh Mars, Resh Soleil, Tav Saturne. L’appli montre toujours les deux, marquées SY et GD.') + '</p>'
     + '<p><strong>' + esc('Force et Justice.') + '</strong> ' + esc('Dans le Tarot de Marseille, la Justice est l’arcane VIII et la Force l’arcane XI. La Golden Dawn les a échangées (Force VIII sur Teth, Justice XI sur Lamed) pour suivre l’ordre du Lion et de la Balance.') + '</p>'
@@ -220,7 +221,7 @@ let cur = null;
 const row = (k, v, cls = '') => '<div class="frow ' + cls + '"><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>';
 function sheetHTML(c) {
   const it = c.item;
-  let h = '<header class="sh-head"><p class="eyebrow">' + esc('Chemin ' + c.n + ' sur 32') + '</p>';
+  let h = retourInline() + '<header class="sh-head"><p class="eyebrow">' + esc('Chemin ' + c.n + ' sur 32') + '</p>';
   if (c.kind === 'seph') {
     h += '<div class="sh-hero"><span class="sh-medal p-' + it.pilier + '">' + it.n + '</span><div><h2 id="sh-t">' + esc(it.nom) + '</h2><p class="sh-he" lang="he" dir="rtl">' + it.he + '</p></div></div></header><p class="sh-bref">' + esc(it.bref) + '</p><dl class="fiche">'
       + row('Sens', esc(it.fr)) + row('Intelligence', esc(it.intel)) + row('Pilier', esc(PILIERS[it.pilier]))
@@ -443,7 +444,10 @@ const TABS = [['roue', 'Roue'], ['arbre', 'Arbre'], ['lettres', '22 Lettres'], [
 let view = 'roue';
 function render(focus) {
   const m = $('#main');
-  m.innerHTML = VIEWS[view]();
+  let html = VIEWS[view]();
+  if (view === 'arbre' || view === 'lettres') html = html.replace(/<\/section>\s*$/, lkSection(view + '/liens', 'liens-' + view) + '</section>');
+  if (view === 'reperes') { const i = html.lastIndexOf('<p class="foot">'); html = html.slice(0, i) + constellation('reperes') + html.slice(i); }
+  m.innerHTML = html;
   $$('#tabs a').forEach((a) => a.toggleAttribute('aria-current', false) || (a.dataset.v === (LEARN.includes(view) ? 'apprendre' : view) && a.setAttribute('aria-current', 'page')));
   if (view === 'cartes') initCard();
   if (view === 'roue') initRoue();
@@ -467,7 +471,15 @@ function route() {
   view = nv;
   if (changed && nv === 'quiz' && quiz && quiz.i >= quiz.qs.length) quiz = null;
   if (changed && nv === 'quiz' && fot && fot.i >= fot.qs.length) fot = null;
-  if (changed && !first) swap(() => { render(true); scrollTo(0, 0); }); else render(changed);
+  if (changed && !first) swap(() => { render(true); scrollTo(0, 0); deep(); }); else { render(changed); deep(); }
+}
+// Lien profond : #/<vue>/<chemin | fait-… | lex-… | liens>[?de=<appli>&retour=<élément>]
+function deep() {
+  noteRetour('header.bar');
+  const el = parseHash().parts[1]; if (!el) return;
+  if (cheminById(el)) { openSheet(el); return; }
+  if (el === 'liens') { highlight($('#liens-' + view)); return; }
+  if (view === 'reperes' && /^(fait|lex)-[\w-]+$/.test(el)) highlight(document.getElementById(el));
 }
 
 // ---- Événements (délégués)
@@ -550,6 +562,7 @@ applyTheme(store.get('theme', null));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(store.get('theme', null)));
 updatePill();
 initSwipe();
+initLiens({ app: 'arbre', header: 'header.bar' });
 addEventListener('hashchange', route);
 view = ''; route();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

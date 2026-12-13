@@ -4,8 +4,8 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 
 - **Lien** : https://passcool17.github.io/arbre-des-32-chemins/
 - **Dépôt** : https://github.com/passcool17/arbre-des-32-chemins
-- **Version** : 1.0.6 (cache SW `arbre-des-32-chemins-1.0.6`)
-- **État** : v1.0.6 corrige les 2 bugs du QA léger v1.0.5 (1 P2, 1 P3) ; e2e local et en ligne PASS, en attente du retest QA ciblé. Pas « terminé » avant ce test.
+- **Version** : 1.0.7 (cache SW `arbre-des-32-chemins-1.0.7`)
+- **État** : v1.0.7 ajoute les liens avec 2 autres applis (en attente du QA complet) ; v1.0.6 corrigeait les 2 bugs du QA léger v1.0.5 (1 P2, 1 P3) ; e2e local et en ligne PASS, en attente du retest QA ciblé. Pas « terminé » avant ce test.
 
 ## Fonctions
 1. **Roue** (vue par défaut) : roue SVG gravée, médaillon central avec les 10 Sephirot, 22 secteurs (n° du chemin + pictogramme, lettre hébraïque, nom + valeur, élément / planètes SY et GD / signe). Filtres (Tout, 3 Mères, 7 Doubles, 12 Simples, 10 Sephirot), zoom −/100 %/+ avec glisser et pincer, ruban d'accès rapide aux 32 chemins.
@@ -17,6 +17,16 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 - **Kit 2b** : icônes SVG uniformes (aucun émoji), animations à ressort `cubic-bezier(0.22, 1, 0.36, 1)`, View Transitions API entre onglets, `prefers-reduced-motion` respecté (pas de transition ni d'animation), `navigator.vibrate?.(10)` sur les actions clés.
 - Thème clair parchemin / sombre encre et or (auto + bouton, `arbre32.theme`). Données locales : `arbre32.studied`, `arbre32.favs`, `arbre32.quizBest`.
 - 100 % local, hors ligne (service worker manuel), aucune police ni CDN externe.
+
+
+## v1.0.7 : liens avec le Cabinet des 6 sources et Géométrie sacrée
+- Arbre : liens dans le lexique (Kabbale, Gématrie, Sefer Yetzirah, Simples, Golden Dawn), les faits (écriture, chandelier), en bas des vues Arbre et 22 Lettres (`#/arbre/liens`, `#/lettres/liens`) ; constellation dans Repères. Fiches ouvrables par lien (`#/arbre/tav`), lexique et faits (`#/reperes/lex-kabbale`).
+- Test e2e : « della porta » retiré de la liste d’exclusion (lien AC6 approuvé : Natural Magick mentionne les « cabalistes »).
+- **Liens entre applis** (go de Pascal, 13 déc. 2026, 13 h 39, heure de Toronto) : fichiers communs `liens.json` (12 liens affichés sur 14 ; AC5 et AG5 masqués, voir `masques`), `js/liens.js` et `liens.css`, copies identiques dans les 3 dépôts (Arbre des 32 Chemins, Cabinet des 6 sources, Géométrie sacrée) ; à modifier partout à la fois. Source : /workspace/liens-3-applis/carte-liens.md.
+- Section « Liens avec les autres applis » : puce avec icône SVG locale de l’appli cible, titre court, étiquette (Établi / Tradition ésotérique / Rapprochement moderne). Toucher : tiroir du bas (raison pour 14 ans, prudence, sources, « Ouvrir dans … »), vibration légère, ressort, glisser vers le bas pour fermer, mouvement réduit respecté.
+- Liens profonds `#/<vue>/<élément>` et `?de=<appli>&retour=<élément>` : pastille « Retour à … » (fixe sous l’en-tête, et en haut d’une fiche ouverte par lien). Pied de page « Constellation des 3 applis ».
+- Test : `node tests/liens.mjs` (racine http://localhost:38790/ = /workspace/apps servi par `python3 -m http.server 38790`) ou `node tests/liens.mjs https://passcool17.github.io/` : chaque lien dans les deux sens, tiroir, retour, constellation, 0 erreur, 0 requête externe, 0 débordement 412×915 clair/sombre.
+- Faible : hors ligne, un lien vers une autre appli ne marche que si cette appli a déjà été ouverte une fois. Titres des planches Gallica connus par le catalogue seulement, images non regardées.
 
 ## v1.0.6 : corrections du Défi sur l’Arbre
 - P2 : le retour et le bouton « Question suivante » sont maintenant dans la consigne collante, sous la série : visibles sans défiler même après une réponse en bas de l’arbre (Tav, Shin, Malkuth). Retour masqué tant qu’on n’a pas répondu.

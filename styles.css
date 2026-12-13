@@ -401,3 +401,8 @@ dialog#sheet[open] { animation: sheet-in .38s var(--spring); }
 .dprompt { background: var(--parch-2); z-index: 3; }
 .defi #tree [role=button]:focus:not(:focus-visible) { outline: none; }
 .defi #tree [role=button]:focus-visible { outline: none; }
+
+/* v1.0.7 : liens entre applis (couleurs pour liens.css) */
+:root { --lk-bg: var(--parch); --lk-fg: var(--ink); --lk-muted: var(--ink-2); --lk-line: var(--line); --lk-card: var(--parch-2); --lk-accent: var(--gold-ink); --lk-accent-ink: var(--lapis); --lk-accent-bg: var(--ink); --lk-on-accent: var(--parch); --lk-etabli: var(--green); --lk-trad: var(--red); --lk-mod: var(--lapis); }
+.lex dd.lk-dd { margin: 0; }
+.lk-sec .lk-list { gap: 6px; }
