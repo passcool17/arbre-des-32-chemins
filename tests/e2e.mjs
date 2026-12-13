@@ -214,7 +214,7 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
 
   // Repères
   await go(page, '#/reperes');
-  for (const [q, need] of [['aleph', 'Aleph'], ['BŒUF', 'Aleph'], ['boeuf', 'Aleph'], ['400', 'Tav'], ['belier', 'Hé'], ['kether', 'Kether'], ['mat', 'Aleph'], ['gematrie', 'Gématrie'], ['SY', 'Beth'], ['GD', 'Tav'], ['Sefer Yetzirah', 'Sefer Yetzirah'], ['Golden Dawn', 'Golden Dawn'], ['אלף', 'Aleph'], ['בית', 'Beth'], ['גימל', 'Gimel'], ['תו', 'Tav'], ['א', 'Aleph'], ['chemin 32', 'Tav'], ['chemin 1', 'Kether'], ['Chemins 11', 'Aleph'], ['Psaume 119', 'Psaume 119'], ['Josèphe', 'Chandelier'], ['geometria', 'Gématrie'], ['iota', 'Yod'], ['Ézéchiel', 'Tav'], ['Shabbat', 'Tav'], ['emet', 'Tav']]) {
+  for (const [q, need] of [['aleph', 'Aleph'], ['BŒUF', 'Aleph'], ['boeuf', 'Aleph'], ['400', 'Tav'], ['belier', 'Hé'], ['kether', 'Kether'], ['mat', 'Aleph'], ['gematrie', 'Gématrie'], ['SY', 'Beth'], ['GD', 'Tav'], ['Sefer Yetzirah', 'Sefer Yetzirah'], ['Golden Dawn', 'Golden Dawn'], ['אלף', 'Aleph'], ['בית', 'Beth'], ['גימל', 'Gimel'], ['תו', 'Tav'], ['א', 'Aleph'], ['chemin 32', 'Tav'], ['chemin 1', 'Kether'], ['Chemins 11', 'Aleph'], ['Psaume 119', 'Psaume 119'], ['Josèphe', 'Chandelier'], ['geometria', 'Gématrie'], ['iota', 'Yod'], ['Ézéchiel', 'Tav'], ['Shabbat', 'Tav'], ['emet', 'Tav'], ['Trithème', 'Trithème'], ['Trithemius', 'Trithème'], ['De septem secundeis', 'Trithème'], ['Pierre d’Abano', 'Trithème'], ['Orifiel', 'Trithème'], ['Zachariel', 'Trithème'], ['Samael', 'Trithème'], ['Michael', 'Trithème'], ['Anael', 'Trithème'], ['Raphaël', 'Trithème'], ['Gabriel', 'Trithème'], ['anges planétaires', 'Trithème']]) {
     await page.fill('#q', q); await page.waitForTimeout(50);
     ok(N(await page.locator('#results').innerText()).includes(need), 'recherche « ' + q + ' » → ' + need);
   }
@@ -230,10 +230,10 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
     ok(clip, 'Histoire : aucun débordement en portrait');
     const g = N(await page.locator('#lex-gematrie').innerText()); ok(g.includes('gematriya') && g.includes('geometria'), 'Lexique Gématrie : gematriya / geometria');
     const all = N(await page.locator('main').innerText());
-    for (const bad of ['franc-maçon', 'maçonn', 'rose-croix', 'rosicruc', 'lilith', 'semence du serpent', 'babel', 'quatre vivants', '4 vivants', 'alpha et oméga', '700', '270', 'féminin', 'trithème', 'tritheme', 'cannibal', 'saturne et samedi', 'blavatsky', 'gnosti', 'pirké', 'pirke', 'caïn']) ok(!all.toLowerCase().includes(bad), 'exclusion respectée : ' + bad); }
+    for (const bad of ['franc-maçon', 'maçonn', 'rose-croix', 'rosicruc', 'lilith', 'semence du serpent', 'babel', 'quatre vivants', '4 vivants', 'alpha et oméga', '700', '270', 'féminin', 'cannibal', 'saturne et samedi', 'blavatsky', 'gnosti', 'pirké', 'pirke', 'caïn']) ok(!all.toLowerCase().includes(bad), 'exclusion respectée : ' + bad); }
   await generic(page, 'repères');
   { await page.locator('.src').scrollIntoViewIfNeeded(); const sr = await page.evaluate(() => { const tr = [...document.querySelectorAll('.src td')].map((x) => x.getBoundingClientRect()); const t = document.querySelector('.tscroll'); const tds = [...document.querySelectorAll('.src td')]; return { sw: t.scrollWidth, cw: t.clientWidth, maxR: +Math.max(...tr.map((x) => x.right)).toFixed(1), cw2: +t.getBoundingClientRect().right.toFixed(1), vw: innerWidth, apport: tds.filter((x) => x.dataset.l === 'Apport').length, vis: tds.every((x) => x.getBoundingClientRect().width > 100) }; });
-    ok(sr.sw <= sr.cw && sr.maxR <= sr.vw && sr.apport === 13 && sr.vis, 'Sources : cartes empilées, colonne Apport entière (' + JSON.stringify(sr) + ')'); }
+    ok(sr.sw <= sr.cw && sr.maxR <= sr.vw && sr.apport === 14 && sr.vis, 'Sources : cartes empilées, colonne Apport entière (' + JSON.stringify(sr) + ')'); }
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
   await page.screenshot({ path: SHOTS + '/06-reperes-412x915.png' });
   const body = N(await page.locator('main').innerText());
@@ -245,8 +245,8 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   await go(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForTimeout(800);
-  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.2'); return { k, n: (await c.keys()).length }; });
-  ok(keys.k.includes('arbre-des-32-chemins-1.0.2') && keys.n >= 12, 'SW cache arbre-des-32-chemins-1.0.1 (' + keys.n + ')');
+  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.3'); return { k, n: (await c.keys()).length }; });
+  ok(keys.k.includes('arbre-des-32-chemins-1.0.3') && keys.n >= 12, 'SW cache arbre-des-32-chemins-1.0.1 (' + keys.n + ')');
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#h1');
   ok(await page.locator('.sector').count() === 22, 'hors ligne : la roue s’affiche');
@@ -281,6 +281,17 @@ await session({ width: 412, height: 915 }, 'light', async (page) => {
   await page.locator('#sh-close').click(); await page.waitForTimeout(350);
   await go(page, '#/reperes'); await page.locator('#histoire').scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
   await page.screenshot({ path: SHOTS + '/13-reperes-histoire-412x915.png' });
+  { const e = N(await page.locator('#fait-tritheme').innerText());
+    ok(e.includes('Tradition chrétienne ésotérique (distincte de la Kabbale juive)'.toUpperCase()) || e.toLowerCase().includes('tradition chrétienne ésotérique (distincte de la kabbale juive)'), 'Trithème : étiquette Tradition chrétienne ésotérique');
+    for (const need of ['De septem secundeis', '1508', 'Pierre d’Abano', 'XIIIe siècle']) ok(e.includes(need), 'Trithème : ' + need);
+    const pairs = await page.$$eval('#fait-tritheme .anges div', (a) => a.map((d) => d.querySelector('dt').textContent + '=' + d.querySelector('dd').textContent));
+    ok(JSON.stringify(pairs) === JSON.stringify(['Saturne=Orifiel', 'Jupiter=Zachariel', 'Mars=Samael', 'Soleil=Michael', 'Vénus=Anael', 'Mercure=Raphaël', 'Lune=Gabriel']), 'Trithème : 7 paires planète-ange ' + pairs.join(','));
+    ok(await page.locator('.src tbody tr').count() === 14 && N(await page.locator('.src').innerText()).includes('De septem secundeis'), 'Sources : 14 lignes dont Trithème');
+    ok(await page.evaluate(() => { const x = document.querySelector('#fait-tritheme'); return x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().right <= innerWidth && [...x.querySelectorAll('dd, dt')].every((y) => y.getBoundingClientRect().right <= innerWidth); }), 'Trithème : aucun débordement en portrait');
+    await page.fill('#q', 'Orifiel'); await page.waitForTimeout(50); await page.locator('#results [data-fait=tritheme]').click(); await page.waitForTimeout(400);
+    ok(await page.locator('#fait-tritheme.hl').count() === 1, 'recherche Orifiel → entrée surlignée');
+    await page.fill('#q', ''); await page.locator('#fait-tritheme').scrollIntoViewIfNeeded(); await page.waitForTimeout(1700);
+    await page.screenshot({ path: SHOTS + '/15-reperes-tritheme-412x915.png' }); }
   await generic(page, 'repères histoire');
 });
 
@@ -298,14 +309,14 @@ await session({ width: 412, height: 915 }, 'dark', async (page) => {
   for (const v of ['arbre', 'lettres', 'reperes']) { await page.locator('#theme').click(); await go(page, '#/' + v); await generic(page, v + ' thème'); }
 });
 
-// ---- Mise à jour du service worker 1.0.1 -> 1.0.2
+// ---- Mise à jour du service worker 1.0.2 -> 1.0.3
 await session({ width: 412, height: 915 }, 'light', async (page) => {
   await go(page); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.1'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.2'); });
-  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.2') && !!(await navigator.serviceWorker.getRegistration())?.active; });
+  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.2'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.3'); });
+  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.3') && !!(await navigator.serviceWorker.getRegistration())?.active; });
   await page.waitForTimeout(500);
   const k = await page.evaluate(() => caches.keys());
-  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.2', 'mise à jour SW : ancien cache 1.0.1 supprimé (' + k.join(',') + ')');
+  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.3', 'mise à jour SW : ancien cache 1.0.2 supprimé (' + k.join(',') + ')');
   ok(await page.locator('.sector').count() === 22, 'mise à jour SW : app intacte');
 });
 

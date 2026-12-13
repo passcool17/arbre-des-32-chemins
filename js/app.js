@@ -3,7 +3,7 @@ import { SEPHIROT, LETTRES, CHEMINS, SEPH_BY_ID, LETTRE_BY_ID, GROUPES, PILIERS,
 import { picto, sym, ICO } from './glyphs.js';
 import { makeQuiz } from './quiz.js';
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 // Micro-retour tactile : jamais d’erreur si non pris en charge.
 export const buzz = () => { try { navigator.vibrate?.(10); } catch { /* non pris en charge */ } };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -181,7 +181,7 @@ function viewQuiz() {
 
 // ---- Repères
 const INDEX = [...CHEMINS.map((c) => { const it = c.item; return { c, txt: norm([c.n, it.nom, it.he, it.fr, it.tr, it.val, it.sens, it.intel, it.pilier && PILIERS[it.pilier], it.groupe && GROUPES[it.groupe].long, it.corr?.fr, it.sy && 'saturne'.length && it.sy.fr, it.gd?.fr, it.tarot && it.tarot.num + ' ' + it.tarot.nom, it.tarot?.note, it.heNom, it.note && [NOTES_LETTRES[it.note].label, NOTES_LETTRES[it.note].d, NOTES_LETTRES[it.note].label2, NOTES_LETTRES[it.note].d2].filter(Boolean).join(' '), c.kind === 'lettre' ? 'chemin ' + c.n + ' sy sefer yetzirah gra kaplan gd golden dawn hermetique tarot' : 'chemin ' + c.n + ' sephirah'].filter((x) => x != null).join(' | ')) }; }),
-  ...LEXIQUE.map((g) => ({ g, txt: norm(g.t + ' ' + g.d) })), ...FAITS.map((f) => ({ f, txt: norm(f.t + ' ' + f.d + ' ' + (f.id === 'chandelier' ? 'josephe philon' : 'psaume')) }))];
+  ...LEXIQUE.map((g) => ({ g, txt: norm(g.t + ' ' + g.d) })), ...FAITS.map((f) => ({ f, txt: norm(f.t + ' ' + f.d + ' ' + (f.label || '') + ' ' + (f.paires ? f.paires.flat().join(' ') + ' trithemius anges planetaires ange planetaire' : '') + ' ' + (f.id === 'chandelier' ? 'josephe philon' : f.id === 'psaume' ? 'psaume' : '')) }))];
 export function search(q) {
   const toks = norm(q).trim().split(/\s+/).filter(Boolean); if (!toks.length) return [];
   const m = norm(q).trim().match(/^chemins? (\d{1,2})$/);
@@ -192,7 +192,7 @@ function viewReperes() {
   return '<section class="view reperes"><h1 id="h1">Repères</h1>'
     + '<div class="searchbox"><label for="q">' + ICO.search + 'Rechercher</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Aleph, bœuf, 400, bélier, Kether…"></div><div id="results" aria-live="polite"></div>'
     + '<h2 id="lexique" class="ih">' + ICO.book + 'Lexique</h2><dl class="lex">' + LEXIQUE.map((g) => '<div id="lex-' + g.id + '"><dt>' + esc(g.t) + '</dt><dd>' + esc(g.d) + '</dd></div>').join('') + '</dl>'
-    + '<h2 id="histoire" class="ih">' + ICO.book + esc('Histoire et faits vérifiés') + '</h2><div class="notes faits">' + FAITS.map((f) => '<p id="fait-' + f.id + '"><strong>' + esc(f.t) + '</strong> ' + esc(f.d) + '</p>').join('') + '<p class="foot">' + esc('Sources : Psaume 119 ; Josèphe, Guerre des Juifs 5.217 ; Philon, Qui est l’héritier des choses divines, § 221 (voir le tableau des sources).') + '</p></div>'
+    + '<h2 id="histoire" class="ih">' + ICO.book + esc('Histoire et faits vérifiés') + '</h2><div class="notes faits">' + FAITS.map((f) => f.paires ? '<div class="fait-eso" id="fait-' + f.id + '"><p class="eyebrow">' + esc(f.label) + '</p><p><strong>' + esc(f.t) + '</strong></p><p>' + esc(f.d) + '</p><dl class="anges">' + f.paires.map(([p, a]) => '<div><dt>' + esc(p) + '</dt><dd>' + esc(a) + '</dd></div>').join('') + '</dl></div>' : '<p id="fait-' + f.id + '"><strong>' + esc(f.t) + '</strong> ' + esc(f.d) + '</p>').join('') + '<p class="foot">' + esc('Sources : Psaume 119 ; Josèphe, Guerre des Juifs 5.217 ; Philon, Qui est l’héritier des choses divines, § 221 ; Trithème, De septem secundeis (voir le tableau des sources).') + '</p></div>'
     + '<h2 id="traditions" class="ih">' + ICO.scale + esc('Traditions : ce qui diffère') + '</h2><div class="notes">'
     + '<p><strong>' + esc('Les 7 Doubles et les planètes.') + '</strong> ' + esc('Le Sefer Yetzirah existe en plusieurs versions. Selon celle du Gra (éd. Aryeh Kaplan) : Beth Saturne, Gimel Jupiter, Daleth Mars, Kaph Soleil, Peh Vénus, Resh Mercure, Tav Lune. La Golden Dawn suit un autre ordre : Beth Mercure, Gimel Lune, Daleth Vénus, Kaph Jupiter, Peh Mars, Resh Soleil, Tav Saturne. L’appli montre toujours les deux, marquées SY et GD.') + '</p>'
     + '<p><strong>' + esc('Force et Justice.') + '</strong> ' + esc('Dans le Tarot de Marseille, la Justice est l’arcane VIII et la Force l’arcane XI. La Golden Dawn les a échangées (Force VIII sur Teth, Justice XI sur Lamed) pour suivre l’ordre du Lion et de la Balance.') + '</p>'

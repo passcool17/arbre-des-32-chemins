@@ -303,3 +303,11 @@ dialog#sheet[open] { animation: sheet-in .38s var(--spring); }
 .faits p { margin: 0 0 var(--s3); padding: var(--s3); border-left: 3px solid var(--gold); background: var(--parch-2); border-radius: 0 var(--r) var(--r) 0; transition: background .3s; }
 .faits p.hl { background: var(--parch-3); }
 .faits .foot { border: 0; background: transparent; padding: 0; }
+
+.fait-eso { margin: 0 0 var(--s3); padding: var(--s3); border-left: 3px solid var(--lapis); background: var(--parch-2); border-radius: 0 var(--r) var(--r) 0; transition: background .3s; }
+.fait-eso.hl { background: var(--parch-3); }
+.fait-eso p { margin: 0 0 6px; padding: 0; border: 0; background: none; }
+.fait-eso .eyebrow { color: var(--lapis); }
+.anges { display: grid; grid-template-columns: minmax(0, 240px); gap: 6px var(--s3); margin: var(--s2) 0 0; }
+.anges div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--hair); padding: 4px 0; }
+.anges dt { color: var(--ink-2); } .anges dd { margin: 0; font-weight: 700; }

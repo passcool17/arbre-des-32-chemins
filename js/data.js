@@ -106,6 +106,7 @@ export const SOURCES = [
 export const FAITS = [
   { id: 'psaume', t: 'Psaume 119', d: 'Un acrostiche alphabétique de 22 strophes de 8 versets (176 versets) : chaque strophe commence par une lettre hébraïque, dans l’ordre de l’alphabet.' },
   { id: 'chandelier', t: 'Chandelier à 7 branches (Ier siècle)', d: 'Flavius Josèphe (Guerre des Juifs, 5.217) associe les 7 lampes aux 7 planètes classiques, et les 12 pains de proposition au zodiaque et aux mois de l’année. Philon d’Alexandrie (Qui est l’héritier des choses divines, § 221) lie aussi le chandelier à la course des 7 planètes.' },
+  { id: 'tritheme', label: 'Tradition chrétienne ésotérique (distincte de la Kabbale juive)', t: 'Jean Trithème et les anges des 7 planètes', d: 'Jean Trithème (De septem secundeis, 1508, d’après Pierre d’Abano au XIIIe siècle) attribue un ange à chacune des 7 planètes classiques :', paires: [['Saturne', 'Orifiel'], ['Jupiter', 'Zachariel'], ['Mars', 'Samael'], ['Soleil', 'Michael'], ['Vénus', 'Anael'], ['Mercure', 'Raphaël'], ['Lune', 'Gabriel']] },
 ];
 export const NOTES_LETTRES = {
   zohar: { label: 'Lecture traditionnelle (Zohar / Tikkunei Zohar 7b)', d: 'Aleph se lit comme deux Yod et un Vav (10 + 10 + 6 = 26), même valeur que le Tétragramme יהוה (10 + 5 + 6 + 5 = 26).', pied: 'Tradition kabbalistique, non linguistique.' },
@@ -123,3 +124,4 @@ SOURCES.push(
   { titre: 'Commentaire sur Ézéchiel, 9:4', auteur: 'Saint Jérôme', annee: 'vers 410–414', editeur: '', role: 'Lecture du tav comme la lettre Tav et le signe de la croix dans la tradition chrétienne ancienne.' },
   { titre: 'Encyclopaedia Judaica, article « Tav »', auteur: 'Encyclopaedia Judaica', annee: '2e éd. 2007', editeur: 'Thomson Gale', role: 'Histoire de la lettre Tav, ses formes anciennes et ses interprétations.' },
 );
+SOURCES.push({ titre: 'De septem secundeis', auteur: 'Jean Trithème (d’après Pierre d’Abano)', annee: '1508', editeur: '', role: 'Anges des 7 planètes. Contexte : ésotérisme chrétien de la Renaissance, distinct de la Kabbale juive.' });

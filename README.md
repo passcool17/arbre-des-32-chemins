@@ -4,8 +4,8 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 
 - **Lien** : https://passcool17.github.io/arbre-des-32-chemins/
 - **Dépôt** : https://github.com/passcool17/arbre-des-32-chemins
-- **Version** : 1.0.2 (cache SW `arbre-des-32-chemins-1.0.2`)
-- **État** : v1.0.1 validée par Testeur QA (retest ciblé PASS, 0 P1, 0 P2). v1.0.2 ajoute 5 faits historiques vérifiés (go de Pascal via Chef de cabinet) ; en attente du QA léger. Pas « terminé » avant ce test.
+- **Version** : 1.0.3 (cache SW `arbre-des-32-chemins-1.0.3`)
+- **État** : v1.0.2 validée par Testeur QA (QA léger PASS, 0 P1/P2/P3). v1.0.3 ajoute Trithème (go de Pascal via Chef de cabinet) ; en attente du QA léger. Pas « terminé » avant ce test.
 
 ## Fonctions
 1. **Roue** (vue par défaut) : roue SVG gravée, médaillon central avec les 10 Sephirot, 22 secteurs (n° du chemin + pictogramme, lettre hébraïque, nom + valeur, élément / planètes SY et GD / signe). Filtres (Tout, 3 Mères, 7 Doubles, 12 Simples, 10 Sephirot), zoom −/100 %/+ avec glisser et pincer, ruban d'accès rapide aux 32 chemins.
@@ -18,13 +18,16 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 - Thème clair parchemin / sombre encre et or (auto + bouton, `arbre32.theme`). Données locales : `arbre32.studied`, `arbre32.favs`, `arbre32.quizBest`.
 - 100 % local, hors ligne (service worker manuel), aucune police ni CDN externe.
 
-## v1.0.2 : faits historiques vérifiés
+## v1.0.3 : Trithème
+- Repères, « Histoire et faits vérifiés » : entrée étiquetée « Tradition chrétienne ésotérique (distincte de la Kabbale juive) » : Jean Trithème, *De septem secundeis* (1508, d’après Pierre d’Abano), anges des 7 planètes (Saturne Orifiel, Jupiter Zachariel, Mars Samael, Soleil Michael, Vénus Anael, Mercure Raphaël, Lune Gabriel). Source ajoutée (14 lignes). Termes indexés dans la recherche.
+
+## v1.0.2 : 6 faits historiques vérifiés
 - Repères, « Histoire et faits vérifiés » : Psaume 119 (acrostiche de 22 strophes de 8 versets) ; chandelier à 7 branches (Josèphe, *Guerre des Juifs* 5.217 ; Philon, *Qui est l’héritier des choses divines*, § 221). Josèphe et Philon ajoutés au tableau des sources.
 - Lexique « Gématrie » : origine du mot (hébreu *gematriya*, du grec *geometria*).
 - Fiche Aleph : « Lecture traditionnelle (Zohar / Tikkunei Zohar 7b) », étiquetée tradition kabbalistique, non linguistique (Aleph = deux Yod + Vav = 26 = יהוה).
 - Fiche Yod : Matthieu 5:18, « un iota » renvoie au Yod.
 - Fiche Tav : Ézéchiel 9:4, Talmud Shabbat 55a, paléo-hébreu, et une ligne « Tradition chrétienne ancienne » (2e vidéo, go de Pascal via Chef de cabinet) ; sources Talmud, Jérôme, Encyclopaedia Judaica.
-- Exclus : toutes les théories spéculatives de la vidéo (franc-maçonnerie, Lilith, Babel, Trithème, etc.).
+- Exclus : toutes les théories spéculatives des vidéos (franc-maçonnerie, Lilith, Babel, etc.).
 
 ## Contenu et traditions
 - Planètes des 7 Doubles : toujours les deux, **SY** (Sefer Yetzirah, version du Gra, éd. Kaplan) et **GD** (Golden Dawn).
