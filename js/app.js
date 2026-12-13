@@ -3,7 +3,7 @@ import { SEPHIROT, LETTRES, CHEMINS, SEPH_BY_ID, LETTRE_BY_ID, GROUPES, PILIERS,
 import { picto, sym, ICO } from './glyphs.js';
 import { makeQuiz } from './quiz.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 // Micro-retour tactile : jamais d’erreur si non pris en charge.
 export const buzz = () => { try { navigator.vibrate?.(10); } catch { /* non pris en charge */ } };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,37 +41,38 @@ function wedge(r1, r2, a1, a2) {
   const [x1, y1] = P(r2, a1), [x2, y2] = P(r2, a2), [x3, y3] = P(r1, a2), [x4, y4] = P(r1, a1);
   return 'M' + f1(x1) + ' ' + f1(y1) + 'A' + r2 + ' ' + r2 + ' 0 0 1 ' + f1(x2) + ' ' + f1(y2) + 'L' + f1(x3) + ' ' + f1(y3) + 'A' + r1 + ' ' + r1 + ' 0 0 0 ' + f1(x4) + ' ' + f1(y4) + 'Z';
 }
-const at = (r, deg, w, inner) => { const [x, y] = P(r, deg); return '<g transform="translate(' + f1(x - w / 2) + ' ' + f1(y - w / 2) + ')"><svg width="' + w + '" height="' + w + '" ' + inner.slice(5); };
 const rotText = (r, deg, txt, cls) => { const [x, y] = P(r, deg); let rot = deg + 90; if (deg > 0 && deg < 180) rot += 180; return '<text class="' + cls + '" x="' + f1(x) + '" y="' + f1(y) + '" transform="rotate(' + f1(rot) + ' ' + f1(x) + ' ' + f1(y) + ')" text-anchor="middle" dominant-baseline="central">' + esc(txt) + '</text>'; };
 const svgIn = (s, x, y, w) => s.replace('<svg ', '<svg x="' + f1(x - w / 2) + '" y="' + f1(y - w / 2) + '" width="' + w + '" height="' + w + '" ');
-const treeLines = (k, ox, oy) => LETTRES.map((l) => { const a = SEPH_BY_ID[l.de], b = SEPH_BY_ID[l.a]; return '<line x1="' + f1((a.x - 200) * k + ox) + '" y1="' + f1((a.y - 390) * k + oy) + '" x2="' + f1((b.x - 200) * k + ox) + '" y2="' + f1((b.y - 390) * k + oy) + '"/>'; }).join('');
-
+// Médaillon : disposition simplifiée en 7 rangées régulières pour des Sephirot grands et bien séparés.
+const MED = { kether: [0, -205], chokmah: [115, -137], binah: [-115, -137], chesed: [115, -68], geburah: [-115, -68], tiphereth: [0, 0], netzach: [115, 68], hod: [-115, 68], yesod: [0, 137], malkuth: [0, 205] };
+export const MED_R = 29;
+const medLines = () => LETTRES.map((l) => { const a = MED[l.de], b = MED[l.a]; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }).join('');
+// Anneaux (du bord vers le centre) : symboles 496-440 · nom 440-396 · valeur 396-358 · lettre 358-296 · pictogramme 296-250 · médaillon 246.
 function wheelSVG() {
-  let s = '<svg class="wheel" id="wheel" viewBox="-500 -500 1000 1000" role="group" aria-label="Diagramme circulaire : 10 Sephirot au centre et 22 lettres autour">';
-  s += '<circle class="w-bg" r="497"/>';
-  for (const r of [235, 305, 375, 440, 495]) s += '<circle class="w-ring" r="' + r + '"/>';
+  let s = '<svg class="wheel" id="wheel" viewBox="-498 -498 996 996" role="group" aria-label="Diagramme circulaire : 10 Sephirot au centre et 22 lettres autour">';
+  s += '<circle class="w-bg" r="494"/>';
+  for (const r of [250, 296, 358, 396, 440]) s += '<circle class="w-ring" r="' + r + '"/>';
   LETTRES.forEach((l, i) => {
     const c = -90 + i * STEP, a1 = c - STEP / 2, a2 = c + STEP / 2;
     s += '<g class="sector g-' + l.groupe + '" data-open="' + l.id + '" data-groupe="' + l.groupe + '" role="button" tabindex="0" aria-label="' + esc('Chemin ' + l.c + ' : ' + l.nom + ', ' + l.sens + ', valeur ' + l.val + ', ' + corrTexte(l)) + '">';
-    s += '<path class="w-hit" d="' + wedge(235, 495, a1, a2) + '"/>';
-    s += '<path class="w-band" d="' + wedge(440, 495, a1, a2) + '"/>';
-    s += rotText(250, c, l.c, 'w-num');
-    s += svgIn(picto(l.picto, 'w-picto'), ...P(281, c), 38);
-    const [hx, hy] = P(341, c);
+    s += '<path class="w-hit" d="' + wedge(250, 494, a1, a2) + '"/>';
+    s += '<path class="w-band" d="' + wedge(440, 494, a1, a2) + '"/>';
+    s += svgIn(picto(l.picto, 'w-picto'), ...P(273, c), 40);
+    const [hx, hy] = P(327, c);
     s += '<text class="w-he" lang="he" x="' + f1(hx) + '" y="' + f1(hy) + '" text-anchor="middle" dominant-baseline="central">' + l.he + '</text>';
-    s += rotText(390, c, l.val, 'w-val');
+    s += rotText(377, c, l.val, 'w-val');
     s += rotText(418, c, l.nom, 'w-name');
     if (l.groupe === 'double') {
       const t = (c + 90) * Math.PI / 180, [x, y] = P(467, c);
-      s += svgIn(sym(l.sy.k, 'w-sym sy'), x - 15 * Math.cos(t), y - 15 * Math.sin(t), 24) + svgIn(sym(l.gd.k, 'w-sym gd'), x + 15 * Math.cos(t), y + 15 * Math.sin(t), 24);
-    } else s += svgIn(sym(l.corr.k, 'w-sym'), ...P(467, c), 30);
+      s += svgIn(sym(l.sy.k, 'w-sym sy'), x - 17 * Math.cos(t), y - 17 * Math.sin(t), 30) + svgIn(sym(l.gd.k, 'w-sym gd'), x + 17 * Math.cos(t), y + 17 * Math.sin(t), 30);
+    } else s += svgIn(sym(l.corr.k, 'w-sym'), ...P(467, c), 34);
     s += '</g>';
   });
-  for (let i = 0; i < 22; i++) { const [x1, y1] = P(235, -90 + (i - .5) * STEP), [x2, y2] = P(495, -90 + (i - .5) * STEP); s += '<line class="w-spoke" x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '"/>'; }
-  s += '<g class="medal"><circle class="m-bg" r="228"/><circle class="m-ring" r="218"/><g class="m-lines">' + treeLines(0.6, 0, 0) + '</g>';
+  for (let i = 0; i < 22; i++) { const [x1, y1] = P(250, -90 + (i - .5) * STEP), [x2, y2] = P(494, -90 + (i - .5) * STEP); s += '<line class="w-spoke" x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '"/>'; }
+  s += '<g class="medal"><circle class="m-bg" r="246"/><circle class="m-ring" r="238"/><g class="m-lines">' + medLines() + '</g>';
   for (const se of SEPHIROT) {
-    const x = f1((se.x - 200) * 0.6), y = f1((se.y - 390) * 0.6);
-    s += '<g class="m-seph p-' + se.pilier + '" data-open="' + se.id + '" role="button" tabindex="0" aria-label="' + esc('Sephirah ' + se.n + ' : ' + se.nom + ', ' + se.fr) + '"><circle class="m-hit" cx="' + x + '" cy="' + y + '" r="31"/><circle class="m-dot" cx="' + x + '" cy="' + y + '" r="21"/><text class="m-n" x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central">' + se.n + '</text></g>';
+    const [x, y] = MED[se.id];
+    s += '<g class="m-seph p-' + se.pilier + '" data-open="' + se.id + '" role="button" tabindex="0" aria-label="' + esc('Sephirah ' + se.n + ' : ' + se.nom + ', ' + se.fr) + '"><circle class="m-hit" cx="' + x + '" cy="' + y + '" r="33"/><circle class="m-dot" cx="' + x + '" cy="' + y + '" r="' + MED_R + '"/><text class="m-n" x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central">' + se.n + '</text></g>';
   }
   return s + '</g></svg>';
 }
@@ -154,11 +155,11 @@ function viewLettres() {
     + '<label class="switch"><input type="checkbox" id="flash" ' + (flash ? 'checked' : '') + '>' + ICO.cards + '<span>' + esc('Cartes mémoire : cacher les réponses') + '</span></label>'
     + '<p class="count" role="status">' + list.length + ' lettre' + (list.length > 1 ? 's' : '') + '</p>';
   if (!list.length) h += '<p class="empty">' + esc(f === 'favs' ? 'Aucun favori pour l’instant : touchez l’étoile d’une carte.' : 'Toutes les lettres sont étudiées. Bravo !') + '</p>';
-  h += '<ul class="cards' + (flash ? ' flash' : '') + '">' + list.map((l, i) => '<li class="lcard g-' + l.groupe + '" style="--i:' + i + '"><button type="button" class="lmain" data-card="' + l.id + '" aria-label="' + esc(flash ? l.nom + ' : révéler la réponse' : 'Fiche de ' + l.nom) + '">'
+  h += '<ul class="cards' + (flash ? ' flash' : '') + '">' + list.map((l, i) => '<li class="lcard g-' + l.groupe + '" style="--i:' + i + '"><button type="button" class="lmain" data-card="' + l.id + '" data-nom="' + l.nom + '" aria-label="' + esc(flash ? l.nom + ' : révéler la réponse' : 'Fiche de ' + l.nom) + '">'
     + '<span class="lhe" lang="he">' + l.he + '</span>' + picto(l.picto, 'lpicto') + '<span class="lname">' + esc(l.nom) + '</span>'
     + '<span class="lans"><span class="lsens">' + esc(l.sens) + '</span><span class="lval">' + esc('Valeur ' + l.val) + '</span>' + (l.groupe === 'double' ? '<span class="lcorr2"><span class="lcorr">' + sym(l.sy.k, 'csym') + esc('SY ' + l.sy.fr) + '</span><span class="lcorr">' + sym(l.gd.k, 'csym') + esc('GD ' + l.gd.fr) + '</span></span>' : '<span class="lcorr">' + sym(l.corr.k, 'csym') + esc(l.corr.fr) + '</span>') + '</span>'
     + '<span class="badge">' + esc(GROUPES[l.groupe].court + ' · ' + l.c) + '</span></button>'
-    + '<div class="lact"><button type="button" class="tg fav" data-fav="' + l.id + '" aria-pressed="' + favs.has(l.id) + '" aria-label="' + esc('Favori : ' + l.nom) + '">' + ICO.star + '</button><button type="button" class="tg stu" data-stu="' + l.id + '" aria-pressed="' + studied.has(l.id) + '" aria-label="' + esc('Étudiée : ' + l.nom) + '">' + ICO.check + '</button></div></li>').join('') + '</ul>';
+    + '<div class="lact"><button type="button" class="tg see" data-open="' + l.id + '">' + ICO.book + '<span>Voir la fiche</span></button><button type="button" class="tg fav" data-fav="' + l.id + '" aria-pressed="' + favs.has(l.id) + '" aria-label="' + esc('Favori : ' + l.nom) + '">' + ICO.star + '</button><button type="button" class="tg stu" data-stu="' + l.id + '" aria-pressed="' + studied.has(l.id) + '" aria-label="' + esc('Étudiée : ' + l.nom) + '">' + ICO.check + '</button></div></li>').join('') + '</ul>';
   return h + '</section>';
 }
 
@@ -179,11 +180,13 @@ function viewQuiz() {
 }
 
 // ---- Repères
-const INDEX = [...CHEMINS.map((c) => { const it = c.item; return { c, txt: norm([c.n, it.nom, it.he, it.fr, it.tr, it.val, it.sens, it.intel, it.pilier && PILIERS[it.pilier], it.groupe && GROUPES[it.groupe].long, it.corr?.fr, it.sy && 'saturne'.length && it.sy.fr, it.gd?.fr, it.tarot && it.tarot.num + ' ' + it.tarot.nom, it.tarot?.note].filter((x) => x != null).join(' | ')) }; }),
+const INDEX = [...CHEMINS.map((c) => { const it = c.item; return { c, txt: norm([c.n, it.nom, it.he, it.fr, it.tr, it.val, it.sens, it.intel, it.pilier && PILIERS[it.pilier], it.groupe && GROUPES[it.groupe].long, it.corr?.fr, it.sy && 'saturne'.length && it.sy.fr, it.gd?.fr, it.tarot && it.tarot.num + ' ' + it.tarot.nom, it.tarot?.note, it.heNom, c.kind === 'lettre' ? 'chemin ' + c.n + ' sy sefer yetzirah gra kaplan gd golden dawn hermetique tarot' : 'chemin ' + c.n + ' sephirah'].filter((x) => x != null).join(' | ')) }; }),
   ...LEXIQUE.map((g) => ({ g, txt: norm(g.t + ' ' + g.d) }))];
 export function search(q) {
   const toks = norm(q).trim().split(/\s+/).filter(Boolean); if (!toks.length) return [];
-  return INDEX.filter((e) => toks.every((t) => /^\d+$/.test(t) ? new RegExp('(^|\\D)' + t + '(\\D|$)').test(e.txt) : e.txt.includes(t)));
+  const m = norm(q).trim().match(/^chemins? (\d{1,2})$/);
+  if (m) return INDEX.filter((e) => e.c && e.c.n === +m[1]);
+  return INDEX.filter((e) => { const words = e.txt.split(/[^\p{L}\p{N}]+/u); return toks.every((t) => /^\d+$/.test(t) ? new RegExp('(^|\\D)' + t + '(\\D|$)').test(e.txt) : t.length <= 2 ? words.includes(t) : e.txt.includes(t)); });
 }
 function viewReperes() {
   return '<section class="view reperes"><h1 id="h1">Repères</h1>'
@@ -195,8 +198,8 @@ function viewReperes() {
     + '<p><strong>' + esc('Tarot et Kabbale.') + '</strong> ' + esc('Le lien entre lettres hébraïques et arcanes vient de la tradition hermétique (XIXe siècle). Il n’apparaît pas dans les textes juifs anciens : il est donc toujours étiqueté « Tradition hermétique / Golden Dawn ».') + '</p>'
     + '<p><strong>' + esc('Tracé de l’Arbre.') + '</strong> ' + esc('Les chemins 11 à 32 suivent le tracé de Kircher (1652), repris par la Golden Dawn. D’autres tracés existent, dont celui du Gra.') + '</p>'
     + '<p><strong>' + esc('Aucune fausse inscription latine.') + '</strong> ' + esc('Le diagramme d’origine portait en marge un faux latin généré par une IA. Il n’est pas repris ici : seulement du français, de l’hébreu et sa translittération.') + '</p></div>'
-    + '<h2 id="sources" class="ih">' + ICO.scroll + 'Sources</h2><div class="tscroll" tabindex="0" role="region" aria-label="Tableau des sources"><table class="src"><thead><tr><th scope="col">Titre</th><th scope="col">Auteur</th><th scope="col">Année</th><th scope="col">Apport</th></tr></thead><tbody>'
-    + SOURCES.map((s) => '<tr><td>' + (s.url ? '<a href="' + s.url + '" target="_blank" rel="noopener">' + esc(s.titre) + '</a>' : '<cite>' + esc(s.titre) + '</cite>') + '</td><td>' + esc(s.auteur) + '</td><td>' + esc(s.annee) + '</td><td>' + esc(s.role) + '</td></tr>').join('') + '</tbody></table></div>'
+    + '<h2 id="sources" class="ih">' + ICO.scroll + 'Sources</h2><div class="tscroll"><table class="src"><thead><tr><th scope="col">Titre</th><th scope="col">Auteur</th><th scope="col">Année</th><th scope="col">Apport</th></tr></thead><tbody>'
+    + SOURCES.map((s) => '<tr><td data-l="Titre">' + (s.url ? '<a href="' + s.url + '" target="_blank" rel="noopener">' + esc(s.titre) + '</a>' : '<cite>' + esc(s.titre) + '</cite>') + '</td><td data-l="Auteur">' + esc(s.auteur) + '</td><td data-l="Année">' + esc(s.annee) + '</td><td data-l="Apport">' + esc(s.role) + '</td></tr>').join('') + '</tbody></table></div>'
     + '<p class="foot">' + esc('Appli éducative sur l’histoire des idées. Version ' + VERSION + '. Fonctionne hors ligne.') + '</p></section>';
 }
 function renderResults(q) {
@@ -253,27 +256,37 @@ function closeSheet() {
 }
 function initSwipe() {
   const d = $('#sheet'), sc = $('.sh-scroll', d);
-  let x0 = 0, y0 = 0, t0 = 0, dy = 0, dx = 0, mode = '', id = null;
-  d.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, a, input') && !e.target.closest('.sh-top')) return;
-    if (!e.target.closest('.sh-top') && sc.scrollTop > 0) return;
-    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = dy = 0; mode = '';
-  });
-  d.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== id) return;
-    dx = e.clientX - x0; dy = e.clientY - y0;
-    if (!mode && Math.hypot(dx, dy) > 8) { mode = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x'; if (mode === 'y' && !isBottomSheet()) mode = 'x'; if (mode) { try { d.setPointerCapture(id); } catch { /* rien */ } d.classList.add('dragging'); } }
-    if (mode === 'y') { const y = dy > 0 ? dy : -Math.sqrt(-dy) * 3; d.style.transform = 'translateY(' + y + 'px)'; }
-  });
-  const end = (e) => {
-    if (e.pointerId !== id) return; id = null; d.classList.remove('dragging');
+  let x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, mode = '', top = false, on = false;
+  const begin = (x, y) => { x0 = x; y0 = y; t0 = performance.now(); dx = dy = 0; mode = ''; top = sc.scrollTop <= 0; on = true; };
+  const move = (x, y) => {
+    if (!on) return false;
+    dx = x - x0; dy = y - y0;
+    if (!mode && Math.hypot(dx, dy) > 8) {
+      if (Math.abs(dx) > Math.abs(dy) * 1.25) mode = 'x';
+      else if (dy > 0 && Math.abs(dy) > Math.abs(dx) && top && sc.scrollTop <= 0 && isBottomSheet()) mode = 'y';
+      else mode = 'scroll';
+      if (mode === 'y') d.classList.add('dragging');
+    }
+    if (mode === 'y') { d.style.transform = 'translateY(' + Math.max(0, dy) + 'px)'; return true; }
+    return mode === 'x';
+  };
+  const end = () => {
+    if (!on) return; on = false; d.classList.remove('dragging');
     const v = dy / Math.max(1, performance.now() - t0);
-    if (mode === 'y') { if (dy > 110 || (dy > 30 && v > 0.6)) closeSheet(); else d.style.transform = ''; }
-    if (mode === 'x' && Math.abs(dx) > 70 && cur) { const n = cur.n + (dx < 0 ? 1 : -1); if (n >= 1 && n <= 32) openSheet(CHEMINS[n - 1].id); }
+    if (mode === 'y') { if (dy > 80 || (dy > 30 && v > 0.6)) closeSheet(); else d.style.transform = ''; }
+    else if (mode === 'x' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25 && cur) { const n = cur.n + (dx < 0 ? 1 : -1); if (n >= 1 && n <= 32) openSheet(CHEMINS[n - 1].id); }
     mode = '';
   };
-  d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
-  d.addEventListener('close', () => { d.style.transform = ''; });
+  // Tactile : événements touch (non passifs) pour pouvoir prendre la main sur le défilement quand on tire depuis le haut.
+  d.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && !e.target.closest('input')) begin(e.touches[0].clientX, e.touches[0].clientY); else on = false; }, { passive: true });
+  d.addEventListener('touchmove', (e) => { if (e.touches.length === 1 && move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
+  d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
+  // Souris / stylet : depuis la poignée.
+  d.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || !e.target.closest('.sh-top')) return; begin(e.clientX, e.clientY); });
+  d.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const had = mode; move(e.clientX, e.clientY); if (!had && mode && mode !== 'scroll') { try { d.setPointerCapture(e.pointerId); } catch { /* rien */ } } });
+  d.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') end(); });
+  d.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') end(); });
+  d.addEventListener('close', () => { d.style.transform = ''; d.classList.remove('dragging'); on = false; });
 }
 
 // ---- Routeur
@@ -301,6 +314,7 @@ function route() {
   const nv = VIEWS[v] ? v : 'roue';
   const changed = nv !== view, first = view === '';
   view = nv;
+  if (changed && nv === 'quiz' && quiz && quiz.i >= quiz.qs.length) quiz = null;
   if (changed && !first) swap(() => { render(true); scrollTo(0, 0); }); else render(changed);
 }
 
@@ -314,7 +328,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.card) {
-    if (store.get('flash', false)) { const li = t.closest('.lcard'); const on = li.classList.toggle('revealed'); buzz(); if (on) return; }
+    if (store.get('flash', false)) { const li = t.closest('.lcard'); const on = li.classList.toggle('revealed'); t.setAttribute('aria-label', typo(on ? 'Cacher la réponse' : t.dataset.nom + ' : révéler la réponse')); buzz(); return; }
     openSheet(t.dataset.card); return;
   }
   if (t.dataset.open) { openSheet(t.dataset.open); return; }

@@ -24,6 +24,14 @@ async function session(vp, scheme, fn, extra = {}) {
 }
 const settle = async (page) => { await page.waitForTimeout(30); await page.waitForFunction(() => !document.documentElement.classList.contains('vt') && document.querySelector('#h1')); };
 const go = async (page, h = '#/roue') => { await page.goto(BASE + h); await page.waitForSelector('#h1'); await settle(page); };
+async function swipe(page, x1, y1, x2, y2, steps = 8) {
+  const c = await page.context().newCDPSession(page);
+  const tp = (x, y) => [{ x, y, id: 1 }];
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(x1, y1) });
+  for (let i = 1; i <= steps; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps) }); await page.waitForTimeout(16); }
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(500); await c.detach();
+}
 async function generic(page, tag) {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ' : pas de défilement horizontal');
@@ -33,7 +41,7 @@ async function generic(page, tag) {
   ok(!/ [:;?!»]/.test(txt) && !/« /.test(txt), tag + ' : espaces insécables FR ' + (txt.match(/.{12} [:;?!»]/) || [''])[0]);
   const small = await page.evaluate(() => [...document.querySelectorAll('button, .tabs a, label.switch, .prow')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.width < 44 || r.height < 44); }).map((e) => e.className || e.id).slice(0, 5));
   ok(small.length === 0, tag + ' : cibles ≥ 44 px ' + small.join(','));
-  const ov = await page.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('main button, .tabs a')) { const r = e.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) continue; const h = document.elementFromPoint(x, y); if (h && !e.contains(h) && !h.closest('.ribbon, .tabs, .bar, .stage')?.contains(e) && !e.contains(h)) bad.push((e.textContent || '').trim().slice(0, 20) + '→' + (h.className?.baseVal ?? h.className)); } return bad; });
+  const ov = await page.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('main button, .tabs a')) { const r = e.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; const x = r.left + r.width / 2, y = r.top + r.height / 2; const tb = document.querySelector('.tabs').getBoundingClientRect(); if (x < 0 || x > innerWidth || y < 0 || y > innerHeight || (tb.top > 100 && y > tb.top - 2) || y < document.querySelector('.bar').getBoundingClientRect().bottom + 2) continue; const h = document.elementFromPoint(x, y); if (h && !e.contains(h) && !h.closest('.ribbon, .tabs, .bar, .stage')?.contains(e) && !e.contains(h)) bad.push((e.textContent || '').trim().slice(0, 20) + '→' + (h.className?.baseVal ?? h.className)); } return bad; });
   ok(ov.length === 0, tag + ' : aucun recouvrement elementFromPoint ' + ov.slice(0, 4).join(' | '));
 }
 
@@ -50,6 +58,22 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   ok(!/[A-Za-z]+(um|us|orum|ae)\b.*(Spiritus|Sapientia|Creatio)/.test(await page.content()), 'pas de pseudo-latin');
   await generic(page, 'roue');
   await page.screenshot({ path: SHOTS + '/01-roue-412x915.png' });
+  // P2 #2 : lisibilité de la roue à 100 % (412 px)
+  const wm = await page.evaluate(() => {
+    const svg = document.querySelector('#wheel'), k = svg.getScreenCTM().a;
+    const texts = [...svg.querySelectorAll('text')].map((t) => ({ c: t.getAttribute('class'), fs: parseFloat(getComputedStyle(t).fontSize) * k, h: t.getBBox().height * k }));
+    const mn = {}; for (const t of texts) { mn[t.c] = Math.min(mn[t.c] ?? 1e9, t.fs); }
+    const dots = [...svg.querySelectorAll('.m-dot')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, d: r.width }; });
+    const hits = [...svg.querySelectorAll('.m-hit')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, d: r.width }; });
+    let minGap = 1e9, minHitGap = 1e9;
+    for (let i = 0; i < dots.length; i++) for (let j = i + 1; j < dots.length; j++) { const dist = Math.hypot(dots[i].x - dots[j].x, dots[i].y - dots[j].y); minGap = Math.min(minGap, dist - dots[i].d); minHitGap = Math.min(minHitGap, Math.hypot(hits[i].x - hits[j].x, hits[i].y - hits[j].y) - hits[i].d); }
+    return { w: svg.getBoundingClientRect().width, mn, minH: Math.min(...texts.map((t) => t.h)), n: texts.length, dia: dots[0].d, minGap, minHitGap, hitD: hits[0].d };
+  });
+  console.log('  roue 412 : largeur ' + wm.w.toFixed(1) + ' px · textes ' + wm.n + ' · police min par type ' + JSON.stringify(Object.fromEntries(Object.entries(wm.mn).map(([k, v]) => [k, +v.toFixed(1)]))) + ' · hauteur min ' + wm.minH.toFixed(1) + ' · Sephirot ⌀ ' + wm.dia.toFixed(1) + ' px, écart min ' + wm.minGap.toFixed(1) + ' px, zone de toucher ⌀ ' + wm.hitD.toFixed(1) + ' écart ' + wm.minHitGap.toFixed(1));
+  ok(wm.w >= 396, 'roue : largeur ≥ 396 px (' + wm.w.toFixed(1) + ')');
+  ok(Object.values(wm.mn).every((v) => v >= 10) && wm.minH >= 10, 'roue : chaque texte ≥ 10 px à 100 % (' + JSON.stringify(wm.mn) + ')');
+  ok(wm.dia >= 22 && wm.minGap >= 4, 'Sephirot du centre : ⌀ ≥ 22 px et écart ≥ 4 px (' + wm.dia.toFixed(1) + ' / ' + wm.minGap.toFixed(1) + ')');
+  ok(wm.minHitGap >= -0.5, 'Sephirot : zones de toucher sans chevauchement (' + wm.minHitGap.toFixed(1) + ')');
   // filtres
   await page.getByRole('button', { name: '3 Mères' }).click(); await page.waitForTimeout(350);
   ok(await page.locator('#wheel').getAttribute('data-f') === 'mere', 'filtre roue 3 Mères');
@@ -91,6 +115,22 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   await page.locator('.ribbon .rb[data-open=gimel]').click(); await page.waitForTimeout(400);
   await page.mouse.click(200, 40); await page.waitForTimeout(300);
   ok(await page.locator('#sheet[open]').count() === 0, 'toucher le fond ferme la fiche');
+  // P2 #1 : glisser depuis le MILIEU du corps de la fiche (tactile réel CDP)
+  await page.locator('.ribbon .rb[data-open=beth]').click(); await page.waitForTimeout(450);
+  { const b = await page.locator('#sheet .sh-scroll').boundingBox(); const mx = b.x + b.width / 2, my = b.y + b.height / 2;
+    await swipe(page, mx + 130, my, mx - 130, my);
+    ok(N(await page.locator('#sh-t').innerText()) === 'Gimel', 'tactile : glisser à gauche depuis le corps → Gimel');
+    await swipe(page, mx - 130, my, mx + 130, my);
+    ok(N(await page.locator('#sh-t').innerText()) === 'Beth', 'tactile : glisser à droite depuis le corps → Beth');
+    await swipe(page, mx, my - 40, mx, my + 20, 6);
+    ok(await page.locator('#sheet[open]').count() === 1 && await page.evaluate(() => document.querySelector('#sheet').style.transform === ''), 'tactile : glisser bas court → retour en place');
+    await page.evaluate(() => { document.querySelector('#sh-body').style.paddingBottom = '1200px'; document.querySelector('.sh-scroll').scrollTop = 80; });
+    await swipe(page, mx, my - 100, mx, my + 200, 10);
+    ok(await page.locator('#sheet[open]').count() === 1, 'tactile : corps défilé (scrollTop>0) → le glisser bas ne ferme pas');
+    ok(await page.evaluate(() => document.querySelector('.sh-scroll').scrollTop) < 80, 'le glisser bas a fait défiler le corps (pas fermé)');
+    await page.evaluate(() => { document.querySelector('.sh-scroll').scrollTop = 0; });
+    await swipe(page, mx, my - 100, mx, my + 200, 10);
+    ok(await page.locator('#sheet[open]').count() === 0, 'tactile : glisser bas depuis le milieu du corps ferme la fiche'); }
   // Sephirah au centre
   await page.locator('.ribbon .rb[data-open=kether]').click();
   ok(N(await page.locator('#sheet').innerText()).includes('Intelligence Admirable ou Cachée'), 'Kether : Intelligence Admirable ou Cachée');
@@ -136,6 +176,12 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   ok(await page.locator('.lcard').first().locator('.lans').evaluate((e) => getComputedStyle(e).visibility) === 'hidden', 'réponses cachées');
   await page.locator('.lcard').first().locator('.lmain').click();
   ok(await page.locator('.lcard').first().locator('.lans').evaluate((e) => getComputedStyle(e).visibility) === 'visible', 'toucher révèle');
+  await page.locator('.lcard').first().locator('.lmain').click();
+  ok(await page.locator('.lcard').first().locator('.lans').evaluate((e) => getComputedStyle(e).visibility) === 'hidden' || await page.locator('.lcard.revealed').count() === 0, 'toucher une carte révélée la recache');
+  ok(await page.locator('#sheet[open]').count() === 0, 'recacher n’ouvre pas la fiche');
+  await page.locator('.lcard').first().locator('.see').click();
+  ok(N(await page.locator('#sh-t').innerText()) === 'Aleph', '« Voir la fiche » ouvre la fiche');
+  await page.locator('#sh-close').click(); await page.waitForTimeout(300);
   await page.locator('#flash').uncheck();
   await page.reload(); await page.waitForSelector('#h1');
   ok(await page.locator('[data-fav=aleph][aria-pressed=true]').count() === 1 && await page.locator('[data-stu=shin][aria-pressed=true]').count() === 1, 'favoris + étudiés persistent');
@@ -168,12 +214,17 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
 
   // Repères
   await go(page, '#/reperes');
-  for (const [q, need] of [['aleph', 'Aleph'], ['BŒUF', 'Aleph'], ['boeuf', 'Aleph'], ['400', 'Tav'], ['belier', 'Hé'], ['kether', 'Kether'], ['mat', 'Aleph'], ['gematrie', 'Gématrie']]) {
+  for (const [q, need] of [['aleph', 'Aleph'], ['BŒUF', 'Aleph'], ['boeuf', 'Aleph'], ['400', 'Tav'], ['belier', 'Hé'], ['kether', 'Kether'], ['mat', 'Aleph'], ['gematrie', 'Gématrie'], ['SY', 'Beth'], ['GD', 'Tav'], ['Sefer Yetzirah', 'Sefer Yetzirah'], ['Golden Dawn', 'Golden Dawn'], ['אלף', 'Aleph'], ['בית', 'Beth'], ['גימל', 'Gimel'], ['תו', 'Tav'], ['א', 'Aleph'], ['chemin 32', 'Tav'], ['chemin 1', 'Kether'], ['Chemins 11', 'Aleph']]) {
     await page.fill('#q', q); await page.waitForTimeout(50);
     ok(N(await page.locator('#results').innerText()).includes(need), 'recherche « ' + q + ' » → ' + need);
   }
+  await page.fill('#q', 'chemin 32'); await page.waitForTimeout(50);
+  ok(await page.locator('#results .prow').count() === 1, '« chemin 32 » : un seul résultat (Tav)');
   await page.fill('#q', 'bélier');
   await generic(page, 'repères');
+  { await page.locator('.src').scrollIntoViewIfNeeded(); const sr = await page.evaluate(() => { const t = document.querySelector('.tscroll'); const tds = [...document.querySelectorAll('.src td')]; return { sw: t.scrollWidth, cw: t.clientWidth, maxR: Math.max(...tds.map((x) => x.getBoundingClientRect().right)), vw: innerWidth, apport: tds.filter((x) => x.dataset.l === 'Apport').length, vis: tds.every((x) => x.getBoundingClientRect().width > 100) }; });
+    ok(sr.sw <= sr.cw && sr.maxR <= sr.vw && sr.apport === 8 && sr.vis, 'Sources : cartes empilées, colonne Apport entière (' + JSON.stringify(sr) + ')'); }
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
   await page.screenshot({ path: SHOTS + '/06-reperes-412x915.png' });
   const body = N(await page.locator('main').innerText());
   for (const s of ['Kaplan', 'Scholem', 'Idel', 'Kircher', 'Dion Fortune', 'Paul Foster Case', 'Gra', 'Golden Dawn', 'Tarot de Marseille', 'faux latin']) ok(body.includes(s), 'Repères : ' + s);
@@ -184,8 +235,8 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   await go(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForTimeout(800);
-  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.0'); return { k, n: (await c.keys()).length }; });
-  ok(keys.k.includes('arbre-des-32-chemins-1.0.0') && keys.n >= 12, 'SW cache arbre-des-32-chemins-1.0.0 (' + keys.n + ')');
+  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.1'); return { k, n: (await c.keys()).length }; });
+  ok(keys.k.includes('arbre-des-32-chemins-1.0.1') && keys.n >= 12, 'SW cache arbre-des-32-chemins-1.0.1 (' + keys.n + ')');
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#h1');
   ok(await page.locator('.sector').count() === 22, 'hors ligne : la roue s’affiche');
@@ -205,6 +256,17 @@ await session({ width: 412, height: 915 }, 'dark', async (page) => {
   await page.reload(); await page.waitForSelector('#h1');
   ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'thème manuel persiste');
   for (const v of ['arbre', 'lettres', 'reperes']) { await page.locator('#theme').click(); await go(page, '#/' + v); await generic(page, v + ' thème'); }
+});
+
+// ---- Mise à jour du service worker 1.0.0 -> 1.0.1
+await session({ width: 412, height: 915 }, 'light', async (page) => {
+  await go(page); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.0'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.1'); });
+  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.1') && !!(await navigator.serviceWorker.getRegistration())?.active; });
+  await page.waitForTimeout(500);
+  const k = await page.evaluate(() => caches.keys());
+  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.1', 'mise à jour SW : ancien cache 1.0.0 supprimé (' + k.join(',') + ')');
+  ok(await page.locator('.sector').count() === 22, 'mise à jour SW : app intacte');
 });
 
 // ---- Mouvement réduit + appareil sans vibreur

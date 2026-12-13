@@ -4,7 +4,7 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 
 - **Lien** : https://passcool17.github.io/arbre-des-32-chemins/
 - **Dépôt** : https://github.com/passcool17/arbre-des-32-chemins
-- **Version** : 1.0.0 (cache SW `arbre-des-32-chemins-1.0.0`)
+- **Version** : 1.0.1 (cache SW `arbre-des-32-chemins-1.0.1`) · v1.0.1 : glisser dans tout le corps de la fiche, roue lisible à 100 % (textes ≥ 10 px, Sephirot ⌀ 23 px séparés), recherche SY/GD/hébreu/« chemin N », sources empilées en portrait, cartes mémoire réversibles + « Voir la fiche »
 - **État** : publiée, en attente du QA complet de « Testeur QA · jeux & apps ». Pas « terminé » avant ce test.
 
 ## Fonctions
@@ -33,8 +33,8 @@ node tests/e2e.mjs https://passcool17.github.io/arbre-des-32-chemins/
 412x915 (clair + sombre + mouvement réduit), 915x412 et 1280x800 (clair + sombre). Captures dans `shots/` (ignoré par git).
 
 ## Faiblesses connues / prochaines étapes
-- Sephirot du médaillon de la roue : cibles ~25 px à 100 % (le ruban et le zoom donnent l'accès à 44 px+).
-- Libellés de la roue petits sur 412 px (~9 px) : lisibles au zoom.
-- Pincer-zoomer et glisser du tiroir pas testés sur un vrai S20 FE ; glisser vers le bas seulement depuis la poignée (zone du haut).
-- Lien Westcott (sacred-texts.com) : la vérification automatique a reçu une page anti-robot (403).
+- Sephirot du médaillon : ⌀ 23,5 px (zone de toucher 27 px) à 100 % ; le ruban (56 px) et le zoom donnent l'accès confortable. Le numéro de chemin n'est plus écrit sur la roue (ruban, fiches et noms accessibles).
+- Paysage : en-tête + onglets prennent ~117 px sur 412 (QA P3 #4, non traité).
+- Pincer-zoomer et glisser du tiroir pas testés sur un vrai S20 FE ; glisser (bas, gauche/droite) testé en tactile émulé CDP seulement.
+- Lien Westcott : nouvelle adresse sacred-texts.com/book/… (200 avec User-Agent de navigateur ; curl nu reçoit 403).
 - Diagramme source de Pascal pas retrouvé sur la box : construit d'après le brief.
