@@ -6,8 +6,8 @@ const ROOT = (process.argv.find((a) => /^https?:/.test(a)) || 'http://localhost:
 const SHOTS = process.env.SHOTS || '/workspace/liens-3-applis/shots/' + (ROOT.includes('github.io') ? 'live' : 'local');
 fs.mkdirSync(SHOTS, { recursive: true });
 const D = JSON.parse(fs.readFileSync(new URL('../liens.json', import.meta.url)));
-// v1.0.10 : dans l’Arbre, « Retour à le … » devient « Retour au … » (Cabinet et Géométrie sacrée inchangés).
-const retourAttendu = (cible, court) => cible === 'arbre' && /^le /.test(court) ? 'Retour au ' + court.slice(3) : cible === 'arbre' && /^les /.test(court) ? 'Retour aux ' + court.slice(4) : 'Retour à ' + court;
+// v1.0.10 Arbre, puis Cabinet et Géométrie sacrée (15 déc. 2026) : « Retour à le … » devient « Retour au … » dans les 3 applis.
+const retourAttendu = (cible, court) => /^le /.test(court) ? 'Retour au ' + court.slice(3) : /^les /.test(court) ? 'Retour aux ' + court.slice(4) : 'Retour à ' + court;
 const P = { arbre: 'arbre-des-32-chemins/', cabinet: 'cabinet-des-6-sources/', gs: 'geometrie-sacree/' };
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  ✗ ' + m); } };
