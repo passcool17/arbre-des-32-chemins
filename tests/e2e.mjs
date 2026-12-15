@@ -245,8 +245,8 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   await go(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForTimeout(800);
-  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.8'); return { k, n: (await c.keys()).length }; });
-  ok(keys.k.includes('arbre-des-32-chemins-1.0.8') && keys.n >= 13, 'SW cache arbre-des-32-chemins-1.0.8 (' + keys.n + ')');
+  const keys = await page.evaluate(async () => { const k = await caches.keys(); const c = await caches.open('arbre-des-32-chemins-1.0.9'); return { k, n: (await c.keys()).length }; });
+  ok(keys.k.includes('arbre-des-32-chemins-1.0.9') && keys.n >= 13, 'SW cache arbre-des-32-chemins-1.0.9 (' + keys.n + ')');
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#h1');
   ok(await page.locator('.sector').count() === 22, 'hors ligne : la roue s’affiche');
@@ -446,7 +446,7 @@ await session({ width: 412, height: 915 }, 'light', async (page, ctx) => {
   ok(fotOk, 'fait ou tradition : 14 affirmations (7 faits, 7 traditions)');
   // Hors ligne
   await page.evaluate(async () => { await navigator.serviceWorker.ready; }); await page.waitForTimeout(800);
-  ok(await page.evaluate(async () => !!(await (await caches.open('arbre-des-32-chemins-1.0.8')).match('js/learn.js'))), 'SW : js/learn.js en cache');
+  ok(await page.evaluate(async () => !!(await (await caches.open('arbre-des-32-chemins-1.0.9')).match('js/learn.js'))), 'SW : js/learn.js en cache');
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#h1'); await page.waitForTimeout(300);
   for (const v of ['parcours', 'cartes', 'defi']) { await page.evaluate((x) => { location.hash = '#/' + x; }, v); await page.waitForFunction((x) => document.querySelector('.subnav a[aria-current=page]')?.dataset.sub === x, v); await settle(page); ok(await page.locator('.subnav').count() === 1, 'hors ligne : ' + v); }
@@ -510,11 +510,11 @@ await session({ width: 412, height: 915 }, 'dark', async (page) => {
 // ---- Mise à jour du service worker 1.0.5 -> 1.0.6
 await session({ width: 412, height: 915 }, 'light', async (page) => {
   await go(page); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.7'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.8'); });
-  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.8') && !!(await navigator.serviceWorker.getRegistration())?.active; });
+  await page.evaluate(async () => { const c = await caches.open('arbre-des-32-chemins-1.0.7'); await c.put('index.html', new Response('vieux')); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); await caches.delete('arbre-des-32-chemins-1.0.9'); });
+  await page.reload(); await page.waitForSelector('#h1'); await page.waitForFunction(async () => { const k = await caches.keys(); return k.includes('arbre-des-32-chemins-1.0.9') && !!(await navigator.serviceWorker.getRegistration())?.active; });
   await page.waitForTimeout(500);
   const k = await page.evaluate(() => caches.keys());
-  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.8', 'mise à jour SW : ancien cache 1.0.7 supprimé (' + k.join(',') + ')');
+  ok(k.length === 1 && k[0] === 'arbre-des-32-chemins-1.0.9', 'mise à jour SW : ancien cache 1.0.7 supprimé (' + k.join(',') + ')');
   ok(await page.locator('.sector').count() === 22, 'mise à jour SW : app intacte');
 });
 
