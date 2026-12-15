@@ -4,8 +4,13 @@ PWA éducative en français : roue interactive des **32 Chemins de la Sagesse** 
 
 - **Lien** : https://passcool17.github.io/arbre-des-32-chemins/
 - **Dépôt** : https://github.com/passcool17/arbre-des-32-chemins
-- **Version** : 1.0.9 (cache SW `arbre-des-32-chemins-1.0.9`)
+- **Version** : 1.0.10 (cache SW `arbre-des-32-chemins-1.0.10`)
 - **État** : v1.0.8 (= v1.0.7 + vibration seulement après un premier toucher : plus d’avertissement console quand un lien profond ouvre une fiche) ajoute les liens avec 2 autres applis (en attente du QA complet) ; v1.0.6 corrigeait les 2 bugs du QA léger v1.0.5 (1 P2, 1 P3) ; e2e local et en ligne PASS, en attente du retest QA ciblé. Pas « terminé » avant ce test.
+
+## v1.0.10 : pastille « Retour au Cabinet des 6 sources »
+- La pastille de retour (fixe et dans une fiche) affichait « Retour à le Cabinet des 6 sources ». Le texte est construit par `js/liens.js` à partir de `court` de `liens.json` : la fonction `retourTxt()` contracte maintenant « à le » en « au » et « à les » en « aux ». « Retour à l’Arbre des 32 Chemins » et « Retour à Géométrie sacrée » ne changent pas. Go de Pascal le 15 déc. 2026 à 8 h 02 (heure de Toronto).
+- `js/liens.js` n’est plus identique aux copies du Cabinet des 6 sources et de Géométrie sacrée (non modifiées, hors de ce go) ; ces deux applis affichent encore « Retour à le … » quand on vient du Cabinet.
+- Test `tests/liens.mjs` : texte attendu adapté pour les arrivées dans l’Arbre.
 
 ## v1.0.9 : identifiant d’installation propre
 - Manifeste : `"id": "./"` remplacé par `"id": "/arbre-des-32-chemins/"` (avant, il se résolvait en https://passcool17.github.io/, comme le Portail, et Android pouvait mélanger les deux installations). `start_url` (`./?source=pwa`) et `scope` (`./`) inchangés, résolus dans /arbre-des-32-chemins/. Go de Pascal le 14 déc. 2026 à 22 h 18 (heure de Toronto). Seul ce changement, plus le numéro de version.

@@ -5,7 +5,7 @@ import { makeQuiz } from './quiz.js';
 import { initLiens, section as lkSection, constellation, parseHash, noteRetour, highlight, retourInline } from './liens.js';
 import { enClair, GLOSS_COURT, glossById, FOT, FOT_ETAPE, ETAPES, DECKS, fileCartes, maitrise, defiQuestion } from './learn.js';
 
-export const VERSION = '1.0.9';
+export const VERSION = '1.0.10';
 // Micro-retour tactile : jamais d’erreur si non pris en charge.
 export const buzz = () => { try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; navigator.vibrate?.(10); } catch { /* non pris en charge */ } };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
